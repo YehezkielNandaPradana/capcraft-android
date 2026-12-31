@@ -137,7 +137,7 @@ fun MotionBlurPanel(vm: EditorViewModel) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Blurring… ${(p * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                     Text(
-                        "Cancel",
+                        "Batal",
                         style = Type.Small.copy(color = Palette.Text),
                         modifier = Modifier.clickable { runCatching { cancelMotionBlur() } }.padding(8.dp),
                     )

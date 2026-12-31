@@ -403,7 +403,7 @@ internal fun addSoundFx(vm: EditorViewModel, name: String, scope: kotlinx.corout
                 File(dir, "${fx.name}.wav").also { if (!it.exists()) writeWav(it, render(fx)) }
             }.getOrNull()
         }
-        if (file == null) vm.message = "Could not make that sound" else placeFx(vm, file, fx.name)
+        if (file == null) vm.message = "Suara itu tidak bisa dibuat" else placeFx(vm, file, fx.name)
     }
 }
 
@@ -453,7 +453,7 @@ fun SoundFxPanel(vm: EditorViewModel) {
     var playing by remember { mutableStateOf<String?>(null) }
     val track = remember { arrayOfNulls<AudioTrack>(1) }
     DisposableEffect(Unit) { onDispose { track[0]?.release(); track[0] = null } }
-    val categories = remember { listOf("All") + SOUNDS.map { it.category }.distinct() }
+    val categories = remember { listOf("Semua") + SOUNDS.map { it.category }.distinct() }
     val shown = when {
         query.isNotBlank() -> SOUNDS.filter { it.name.contains(query.trim(), ignoreCase = true) }
         category == 0 -> SOUNDS
@@ -485,11 +485,11 @@ fun SoundFxPanel(vm: EditorViewModel) {
                     File(dir, "${fx.name}.wav").also { if (!it.exists()) writeWav(it, render(fx)) }
                 }.getOrNull()
             }
-            if (file == null) vm.message = "Could not make that sound" else placeFx(vm, file, fx.name)
+            if (file == null) vm.message = "Suara itu tidak bisa dibuat" else placeFx(vm, file, fx.name)
         }
     }
 
-    PanelFrame("Sound FX", vm, tall = true, titleOnTop = true, header = { SearchField(query, { query = it }, "Search sound effects") }) {
+    PanelFrame("Efek suara", vm, tall = true, titleOnTop = true, header = { SearchField(query, { query = it }, "Cari efek suara") }) {
         Tabs(categories, if (query.isBlank()) category else -1) {
             category = it
             query = ""

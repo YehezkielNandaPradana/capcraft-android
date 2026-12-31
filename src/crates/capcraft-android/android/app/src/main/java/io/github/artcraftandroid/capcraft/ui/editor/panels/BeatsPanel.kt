@@ -81,14 +81,14 @@ fun BeatsPanel(vm: EditorViewModel) {
             }
             finding = false
             when {
-                found == null -> vm.message = "Could not read the sound"
-                found.isEmpty() -> vm.message = "No beats found"
+                found == null -> vm.message = "Suara tidak bisa dibaca"
+                found.isEmpty() -> vm.message = "Ketukan tidak ditemukan"
                 else -> vm.setBeats(clip.mediaId, found.map { it / 1e6 })
             }
         }
     }
 
-    PanelFrame("Beats", vm, tall = true, titleOnTop = true) {
+    PanelFrame("Ketukan", vm, tall = true, titleOnTop = true) {
         Spacer(Modifier.height(14.dp))
         BeatStrip(vm, clip)
         Spacer(Modifier.height(30.dp))

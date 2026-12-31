@@ -253,7 +253,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
     // favourites: a long press on a template or a font keeps it under the bookmark
     val context = androidx.compose.ui.platform.LocalContext.current
     fun kept(on: Boolean) {
-        vm.message = if (on) "Added to favorites" else "Removed from favorites"
+        vm.message = if (on) "Ditambah ke favorit" else "Dihapus dari favorit"
     }
 
     // the words open in a full-screen editor from the field's expand button
@@ -323,11 +323,11 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                     vm.panel = null
                 },
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done") }
+            ) { Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Selesai") }
         }
         // the sheet's handle
         Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 6.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF555555)))
-        Tabs(listOf("Templates", "Fonts", "Styles", "Effects", "Animations", "Bubbles"), tab - 1) {
+        Tabs(listOf("Templat", "Font", "Gaya", "Efek", "Animasi", "Gelembung"), tab - 1) {
             tab = it + 1
             keyboard?.hide()
             focusManager.clearFocus()
@@ -492,7 +492,7 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
         Column(Modifier.fillMaxSize().background(Color(0xFF1E1E1E)).statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 26.dp, description = "Back")
+                    Glyph(LucideIcons.ChevronLeft, Palette.Text, size = 26.dp, description = "Kembali")
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
@@ -511,7 +511,7 @@ internal fun FullTextEditor(start: String, onBack: () -> Unit, onDone: (String) 
                 ) { Glyph(LucideIcons.Redo2, if (ahead.isNotEmpty()) Palette.Text else Palette.Disabled, size = 22.dp, description = "Redo") }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Done",
+                    "Selesai",
                     style = Type.BodyStrong.copy(fontSize = 14.sp, color = Color(0xFF111111)),
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White).clickable { onDone(words) }
                         .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -801,9 +801,9 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
         vm.endGesture()
     }
 
-    KindsRow(WORD_ART_KINDS, kind, query, { kind = it; keptTab = false }, { query = it }, "Search effects", keptTab) { keptTab = true }
+    KindsRow(WORD_ART_KINDS, kind, query, { kind = it; keptTab = false }, { query = it }, "Cari efek", keptTab) { keptTab = true }
     if (keptTab && shown.isEmpty()) {
-        Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
+        Text("Tekan lama salah satu untuk menyimpannya di sini", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
     }
     val none = if (words.isEmpty() && !keptTab) 1 else 0
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -822,7 +822,7 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
                                 onClick = { wear(look) },
                                 onLongClick = {
                                     if (look != null) {
-                                        vm.message = if (Favorites.toggle(context, "wordart", look.name)) "Added to favorites" else "Removed from favorites"
+                                        vm.message = if (Favorites.toggle(context, "wordart", look.name)) "Ditambah ke favorit" else "Dihapus dari favorit"
                                     }
                                 },
                             ),
@@ -960,7 +960,7 @@ private fun TemplatesTab(style: JSONObject, onKept: (Boolean) -> Unit, onPick: (
     }
     KindsRow(TEMPLATE_KINDS, kind, query, { kind = it; keptTab = false }, { query = it }, "Search templates", keptTab) { keptTab = true }
     if (keptTab && shown.isEmpty()) {
-        Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
+        Text("Tekan lama salah satu untuk menyimpannya di sini", style = Type.Small, modifier = Modifier.padding(vertical = 24.dp))
     }
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         shown.chunked(4).forEach { row ->
@@ -1046,7 +1046,7 @@ private fun KindsRow(
         if (query != null) {
             Box(Modifier.weight(1f)) { SearchField(query, { onQuery(it) }, hint, autoFocus = true) }
             Text(
-                "Cancel",
+                "Batal",
                 style = Type.Body.copy(color = Palette.DockText, fontSize = 14.sp),
                 modifier = Modifier.clickable { onQuery(null) }.padding(horizontal = 10.dp, vertical = 8.dp),
             )
@@ -1625,7 +1625,7 @@ internal fun SwatchRow(selected: String?, allowNone: Boolean = false, vm: Editor
                         vm.pickColor = null
                     } else {
                         vm.pickColor = { rgb -> onPick(hexOf(rgb)) }
-                        vm.message = "Tap the picture to take a colour from it"
+                        vm.message = "Ketuk gambar untuk mengambil warnanya"
                     }
                 },
                 contentAlignment = Alignment.Center,

@@ -6,6 +6,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,14 +42,17 @@ private class Graph(val name: String, val points: DoubleArray)
 
 private val GRAPHS = listOf(
     Graph("Linear", doubleArrayOf(0.0, 0.0, 1.0, 1.0)),
-    Graph("Ease in", doubleArrayOf(0.42, 0.0, 1.0, 1.0)),
-    Graph("Ease out", doubleArrayOf(0.0, 0.0, 0.58, 1.0)),
-    Graph("Ease in-out", doubleArrayOf(0.42, 0.0, 0.58, 1.0)),
-    Graph("Rush", doubleArrayOf(0.8, 0.0, 0.2, 1.0)),
-    Graph("Glide", doubleArrayOf(0.1, 0.6, 0.3, 1.0)),
+    Graph("Masuk pelan", doubleArrayOf(0.42, 0.0, 1.0, 1.0)),
+    Graph("Keluar pelan", doubleArrayOf(0.0, 0.0, 0.58, 1.0)),
+    Graph("Halus", doubleArrayOf(0.42, 0.0, 0.58, 1.0)),
+    Graph("Ngebut", doubleArrayOf(0.8, 0.0, 0.2, 1.0)),
+    Graph("Meluncur", doubleArrayOf(0.1, 0.6, 0.3, 1.0)),
     Graph("Overshoot", doubleArrayOf(0.34, 1.56, 0.64, 1.0)),
-    Graph("Wind-up", doubleArrayOf(0.36, -0.4, 0.64, 1.0)),
-    Graph("Elastic", doubleArrayOf(0.5, -0.6, 0.5, 1.6)),
+    Graph("Pop", doubleArrayOf(0.22, 1.8, 0.36, 1.0)),
+    Graph("Antisipasi", doubleArrayOf(0.36, -0.4, 0.64, 1.0)),
+    Graph("Pegas", doubleArrayOf(0.5, -0.6, 0.5, 1.6)),
+    Graph("Snap", doubleArrayOf(0.85, 0.0, 0.15, 1.0)),
+    Graph("Lembut", doubleArrayOf(0.25, 0.1, 0.25, 1.0)),
 )
 
 /** Two keys this close (as fractions of the clip) are one moment. */
@@ -69,12 +75,15 @@ fun GraphsPanel(vm: EditorViewModel) {
         (0 until keys.length()).map { keys.getJSONObject(it) }.firstOrNull { abs(it.optDouble("at") - t) <= NEAR }?.let(::easeOf)
     }
 
+    var allSegments by remember(clip.id) { mutableStateOf(false) }
     fun apply(g: Graph) {
         val t = target ?: return
         val batch = JSONArray()
         for (i in 0 until keys.length()) {
             val k = keys.getJSONObject(i)
-            if (abs(k.optDouble("at") - t) > NEAR) continue
+            if (!allSegments && abs(k.optDouble("at") - t) > NEAR) continue
+            // the first key of a property has no stretch before it to ease
+            if (allSegments && times.firstOrNull()?.let { abs(k.optDouble("at") - it) <= NEAR } == true) continue
             batch.put(
                 JSONObject().put("op", "setClipKey").put("clipId", clip.id).put("property", k.optString("property"))
                     .put("at", k.optDouble("at")).put("value", k.optDouble("value"))
@@ -86,11 +95,11 @@ fun GraphsPanel(vm: EditorViewModel) {
 
     // a curve of one's own: its handles dragged on a square below the shelf
     var custom by remember(clip.id, target) { mutableStateOf(current != null && GRAPHS.none { g -> g.points.indices.all { abs(g.points[it] - current[it]) < 0.005 } }) }
-    PanelFrame("Graphs", vm, height = if (custom) 340.dp else 230.dp) {
+    PanelFrame("Grafik", vm, height = if (custom) 380.dp else 270.dp) {
         if (target == null) {
             Spacer(Modifier.height(36.dp))
             Text(
-                "Add two keyframes, then put the playhead between them to shape how the clip moves from one to the next.",
+                "Pasang dua keyframe, lalu taruh playhead di antaranya untuk membentuk gerakan klip dari satu keyframe ke berikutnya.",
                 style = Type.Small,
                 modifier = Modifier.padding(horizontal = 32.dp).align(Alignment.CenterHorizontally),
             )
@@ -98,7 +107,7 @@ fun GraphsPanel(vm: EditorViewModel) {
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp)) {
-            ChoiceTile("Custom", custom, onClick = { custom = true }, size = 56.dp) { GraphGlyph(current ?: GRAPHS[0].points) }
+            ChoiceTile("Kustom", custom, onClick = { custom = true }, size = 56.dp) { GraphGlyph(current ?: GRAPHS[0].points) }
             GRAPHS.forEach { g ->
                 val on = !custom && current != null && g.points.indices.all { abs(g.points[it] - current[it]) < 0.005 }
                 ChoiceTile(g.name, on, onClick = {
@@ -107,11 +116,32 @@ fun GraphsPanel(vm: EditorViewModel) {
                 }, size = 56.dp) { GraphGlyph(g.points) }
             }
         }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Terapkan ke semua segmen", style = Type.Body.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(
+                checked = allSegments,
+                onCheckedChange = { allSegments = it },
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Palette.Accent,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = Palette.CardPressed,
+                    uncheckedBorderColor = Color.Transparent,
+                ),
+            )
+        }
         if (custom) {
-            CurveEditor(current ?: GRAPHS[3].points) { points -> apply(Graph("Custom", points)) }
+            CurveEditor(current ?: GRAPHS[3].points) { points -> apply(Graph("Kustom", points)) }
         } else {
             Text(
-                "Shapes the stretch from the keyframe before the playhead to the one after it.",
+                if (allSegments) {
+                    "Kurva diterapkan ke semua segmen keyframe klip ini."
+                } else {
+                    "Membentuk gerakan dari keyframe sebelum playhead ke keyframe sesudahnya."
+                },
                 style = Type.Small,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
@@ -132,7 +162,7 @@ private fun CurveEditor(start: DoubleArray, onSet: (DoubleArray) -> Unit) {
     fun y(v: Double, h: Float) = h * (1.6f - v.toFloat()) / 2.2f
     fun v(y: Float, h: Float) = (1.6 - y / h * 2.2).coerceIn(-0.6, 1.6)
     Canvas(
-        Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 40.dp, vertical = 4.dp).background(Color(0xFF2A2A2A)).pointerInput(Unit) {
+        Modifier.fillMaxWidth().height(110.dp).padding(horizontal = 40.dp, vertical = 4.dp).background(Palette.GlassCard).pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 val w = size.width.toFloat()

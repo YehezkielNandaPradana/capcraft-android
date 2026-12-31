@@ -114,7 +114,7 @@ fun PackagesPanel(vm: EditorViewModel, kind: String, target: Panel.Target) {
     }
     // effects are browsed as the reference does: a search field in the bar, categories under it
     var query by remember { mutableStateOf("") }
-    PanelFrame("Effects", vm, tall = true, titleOnTop = true, header = { SearchField(query, { query = it }, "Search effects") }) {
+    PanelFrame("Efek", vm, tall = true, titleOnTop = true, header = { SearchField(query, { query = it }, "Cari efek") }) {
         PackagesContent(vm, kind, target, query)
     }
 }
@@ -164,7 +164,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
             else -> true
         }
     }
-    val categories = remember(all) { listOf("All") + all.map { it.category }.distinct() }
+    val categories = remember(all) { listOf("Semua") + all.map { it.category }.distinct() }
     var category by remember { mutableIntStateOf(0) }
     // the bookmark at the head of the shelf: what was kept by a long press
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -172,7 +172,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
     var keptTab by remember { mutableStateOf(false) }
     val kept = remember(Favorites.version.intValue, kind) { if (keepable) Favorites.of(context, kind) else emptySet() }
     fun keep(p: PackageInfo) {
-        vm.message = if (Favorites.toggle(context, kind, p.id)) "Added to favorites" else "Removed from favorites"
+        vm.message = if (Favorites.toggle(context, kind, p.id)) "Ditambah ke favorit" else "Dihapus dari favorit"
     }
     val shown = when {
         query.isNotBlank() -> all.filter { it.name.contains(query.trim(), ignoreCase = true) }
@@ -266,9 +266,9 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
         if (kind == "filter") {
             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {
-                    Box(Modifier.weight(1f)) { SearchField(ownQuery, { ownQuery = it }, "Search filters", autoFocus = true) }
+                    Box(Modifier.weight(1f)) { SearchField(ownQuery, { ownQuery = it }, "Cari filter", autoFocus = true) }
                     Text(
-                        "Cancel",
+                        "Batal",
                         style = Type.Body.copy(color = Palette.DockText),
                         modifier = Modifier.clickable { ownQuery = ""; searching = false }.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
@@ -276,7 +276,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                     Box(
                         Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { searching = true },
                         contentAlignment = Alignment.Center,
-                    ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search filters") }
+                    ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Cari filter") }
                     // a .cube table from the phone, made a filter of the user's own
                     Box(
                         Modifier.padding(start = 8.dp).size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A))
@@ -299,7 +299,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
         }
         if (keptTab && query.isBlank() && shown.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Press and hold one to keep it here", style = Type.Small)
+                Text("Tekan lama salah satu untuk menyimpannya di sini", style = Type.Small)
             }
             return@run
         }
@@ -311,7 +311,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                         Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 26.dp)
                     }
                 } else {
-                    GridTile("None", current == null, onClick = { apply(null) }) {
+                    GridTile("Tanpa", current == null, onClick = { apply(null) }) {
                         Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 26.dp)
                     }
                 }
@@ -392,7 +392,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                 Row(Modifier.clickable { filterToAll(vm, clip.id, ids) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
+                    Text("Terapkan ke semua", style = Type.Body.copy(color = Palette.DockText))
                 }
             }
         }
@@ -403,7 +403,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
 @Composable
 private fun KeptTab(on: Boolean, onClick: () -> Unit) {
     Box(Modifier.padding(start = 10.dp).size(36.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Glyph(LucideIcons.Bookmark, if (on) Palette.Text else Palette.TextSecondary, size = 19.dp, description = "Favorites")
+        Glyph(LucideIcons.Bookmark, if (on) Palette.Text else Palette.TextSecondary, size = 19.dp, description = "Favorit")
     }
 }
 
@@ -428,6 +428,58 @@ internal fun setKnob(vm: EditorViewModel, clipId: String, pkg: String, key: Stri
     vm.patch(clipId, JSONObject().put("videoEffects", chain), gesture)
 }
 
+/** Which link of [clipId]'s chain carries [pkg], or -1. */
+internal fun effectEntry(vm: EditorViewModel, clipId: String, pkg: String): Int {
+    val chain = vm.clipJson(clipId)?.optJSONArray("videoEffects") ?: return -1
+    for (i in 0 until chain.length()) if (chain.getJSONObject(i).optString("id") == pkg) return i
+    return -1
+}
+
+/** The keyframes on one knob of one link, as the document holds them. */
+internal fun effectKeys(vm: EditorViewModel, clipId: String, entry: Int, key: String): org.json.JSONArray? {
+    val chain = vm.clipJson(clipId)?.optJSONArray("videoEffects") ?: return null
+    if (entry !in 0 until chain.length()) return null
+    return chain.getJSONObject(entry).optJSONObject("keys")?.optJSONArray(key)
+}
+
+/** Where the playhead sits inside [clipId], 0..1. */
+internal fun playheadFraction(vm: EditorViewModel, clipId: String): Double {
+    val clip = vm.clip(clipId) ?: return 0.0
+    if (clip.durationUs <= 0) return 0.0
+    return ((vm.playhead - clip.startUs).toDouble() / clip.durationUs).coerceIn(0.0, 1.0)
+}
+
+/** A knob's value at the playhead: its keyframes interpolated, or its plain setting. */
+internal fun effectValueAt(vm: EditorViewModel, clipId: String, entry: Int, key: String, fallback: Double): Double {
+    val keys = effectKeys(vm, clipId, entry, key) ?: return fallback
+    if (keys.length() == 0) return fallback
+    val at = playheadFraction(vm, clipId)
+    val sorted = (0 until keys.length()).map { keys.getJSONObject(it) }.sortedBy { it.optDouble("at") }
+    if (at <= sorted.first().optDouble("at")) return sorted.first().optDouble("value", fallback)
+    if (at >= sorted.last().optDouble("at")) return sorted.last().optDouble("value", fallback)
+    val i = sorted.indexOfFirst { it.optDouble("at") >= at }
+    val a = sorted[i - 1]
+    val b = sorted[i]
+    val span = (b.optDouble("at") - a.optDouble("at")).coerceAtLeast(1e-9)
+    val f = ((at - a.optDouble("at")) / span).coerceIn(0.0, 1.0)
+    return a.optDouble("value", fallback) + (b.optDouble("value", fallback) - a.optDouble("value", fallback)) * f
+}
+
+/** Puts (or moves) a keyframe on one effect knob at the playhead. */
+internal fun setEffectKeyAtPlayhead(vm: EditorViewModel, clipId: String, pkg: String, key: String, value: Double) {
+    val entry = effectEntry(vm, clipId, pkg)
+    if (entry < 0) return
+    vm.edit {
+        apply(
+            JSONObject()
+                .put("op", "setEffectKey").put("clipId", clipId).put("entry", entry)
+                .put("key", key).put("at", playheadFraction(vm, clipId)).put("value", value)
+                .put("ease", org.json.JSONArray(listOf(0.42, 0.0, 0.58, 1.0)))
+                .toString(),
+        )
+    }
+}
+
 /** A chosen effect's own settings on a clip, each on its slider, as the reference's Adjust shows them. */
 @Composable
 private fun ColumnScope.EffectAdjust(vm: EditorViewModel, clipId: String, p: PackageInfo, onBack: () -> Unit) {
@@ -435,31 +487,79 @@ private fun ColumnScope.EffectAdjust(vm: EditorViewModel, clipId: String, p: Pac
     val params = (0 until (chain?.length() ?: 0)).map { chain!!.getJSONObject(it) }
         .firstOrNull { it.optString("id") == p.id }?.optJSONObject("params") ?: JSONObject()
     Row(Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onBack).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Glyph(LucideIcons.ChevronLeft, Palette.DockText, size = 20.dp, description = "Back")
+        Glyph(LucideIcons.ChevronLeft, Palette.DockText, size = 20.dp, description = "Kembali")
         Spacer(Modifier.width(6.dp))
         Text(p.name, style = Type.BodyStrong)
     }
+    Text(
+        "Ketuk berlian untuk memasang keyframe parameter ini di playhead. Geser playhead, ubah nilainya, pasang lagi — efeknya bergerak sendiri.",
+        style = Type.Small,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         adjustable(p).forEach { knob ->
             androidx.compose.runtime.key(knob.key) {
                 // held while the finger is down, so the knob does not wait on the engine
                 var held by remember { mutableStateOf<Float?>(null) }
                 val step = knob.step.takeIf { it > 0 } ?: 0.0
-                ValueSlider(
-                    value = held ?: params.optDouble(knob.key, knob.default).toFloat(),
-                    range = knob.min.toFloat()..knob.max.toFloat(),
-                    label = { v -> if (step >= 1.0) "${v.roundToInt()}" else "%.1f".format(v) },
-                    onChange = { v ->
-                        val snapped = if (step > 0) (kotlin.math.round(v / step) * step) else v.toDouble()
-                        held = snapped.toFloat()
-                        setKnob(vm, clipId, p.id, knob.key, snapped, "effect-${knob.key}")
-                    },
-                    onDone = {
-                        held = null
-                        vm.endGesture()
-                    },
-                    title = knob.label,
-                )
+                val entry = effectEntry(vm, clipId, p.id)
+                val keys = effectKeys(vm, clipId, entry, knob.key)
+                val keyed = (keys?.length() ?: 0) > 0
+                val at = playheadFraction(vm, clipId)
+                val onKey = keyed && (0 until keys!!.length()).any {
+                    kotlin.math.abs(keys.getJSONObject(it).optDouble("at") - at) < 0.01
+                }
+                val shown = held ?: effectValueAt(vm, clipId, entry, knob.key, params.optDouble(knob.key, knob.default)).toFloat()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        ValueSlider(
+                            value = shown,
+                            range = knob.min.toFloat()..knob.max.toFloat(),
+                            label = { v -> if (step >= 1.0) "${v.roundToInt()}" else "%.1f".format(v) },
+                            onChange = { v ->
+                                val snapped = if (step > 0) (kotlin.math.round(v / step) * step) else v.toDouble()
+                                held = snapped.toFloat()
+                                if (keyed) {
+                                    setEffectKeyAtPlayhead(vm, clipId, p.id, knob.key, snapped)
+                                } else {
+                                    setKnob(vm, clipId, p.id, knob.key, snapped, "effect-${knob.key}")
+                                }
+                            },
+                            onDone = {
+                                held = null
+                                vm.endGesture()
+                            },
+                            title = knob.label,
+                        )
+                    }
+                    Box(
+                        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(if (onKey) Palette.Accent else Palette.GlassCard)
+                            .clickable {
+                                if (onKey) {
+                                    vm.edit {
+                                        apply(
+                                            JSONObject()
+                                                .put("op", "clearEffectKey").put("clipId", clipId)
+                                                .put("entry", entry).put("key", knob.key).put("at", at)
+                                                .toString(),
+                                        )
+                                    }
+                                } else {
+                                    setEffectKeyAtPlayhead(vm, clipId, p.id, knob.key, shown.toDouble())
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glyph(
+                            LucideIcons.Diamond,
+                            if (onKey) Palette.OnAccent else if (keyed) Palette.Accent else Palette.TextSecondary,
+                            size = 18.dp,
+                            description = "Keyframe ${knob.label}",
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                }
             }
         }
     }
@@ -480,7 +580,7 @@ private fun filterToAll(vm: EditorViewModel, clipId: String, ids: Set<String>) {
     }
     if (batch.length() > 0) {
         vm.edit { applyBatch(batch.toString()) }
-        vm.message = "Applied to all"
+        vm.message = "Diterapkan ke semua"
     }
 }
 
@@ -645,7 +745,7 @@ private fun ColumnScope.PresetsContent(vm: EditorViewModel) {
     fun apply(params: JSONObject) {
         val c = clip?.takeIf { visual }
         if (c == null) {
-            vm.message = "Choose a clip to put the preset on"
+            vm.message = "Pilih klip untuk preset ini"
             return
         }
         val adjust = JSONObject(params.toString()).apply { remove(PRESET_PLUS) }
@@ -762,7 +862,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
     /** Reads the picture under the playhead and puts what [tool] makes of it on the knobs. */
     fun runSmart(tool: SmartTool) {
         val c = target?.takeIf { it.kind == "video" || it.kind == "image" } ?: run {
-            vm.message = "Choose a video or photo first"
+            vm.message = "Pilih video atau foto dulu"
             return
         }
         val key = "${c.id}:${-1 - SMART.indexOf(tool)}"
@@ -780,13 +880,13 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
             }
             reading = false
             if (all == null) {
-                vm.message = "Could not read the picture"
+                vm.message = "Gambar tidak bisa dibaca"
                 return@launch
             }
             val base = JSONObject()
             all.keys().forEach { key -> if (!tool.colourOnly || key in COLOUR_KEYS) base.put(key, all.get(key)) }
             if (base.length() == 0) {
-                vm.message = "The picture already looks balanced"
+                vm.message = "Gambarnya sudah seimbang"
                 return@launch
             }
             found = key to base
@@ -798,7 +898,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
     /** The selected clip's adjustments kept as a preset, to put on other clips later. */
     fun savePreset() {
         if (target == null || adjust.length() + plus.length() == 0) {
-            vm.message = "Adjust something first"
+            vm.message = "Atur sesuatu dulu"
             return
         }
         val kept = JSONObject(adjust.toString())
@@ -821,7 +921,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
         }
         if (batch.length() > 0) {
             vm.edit { applyBatch(batch.toString()) }
-            vm.message = "Applied to all"
+            vm.message = "Diterapkan ke semua"
         }
     }
 
@@ -940,7 +1040,7 @@ private fun ColumnScope.AdjustContent(vm: EditorViewModel) {
             Row(Modifier.clickable(onClick = ::applyToAll).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
+                Text("Terapkan ke semua", style = Type.Body.copy(color = Palette.DockText))
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.clickable(onClick = ::savePreset).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

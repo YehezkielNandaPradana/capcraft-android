@@ -102,7 +102,7 @@ fun TrackingPanel(vm: EditorViewModel) {
                     progress = null
                     vm.applyView(result)
                     vm.panel = null
-                    vm.message = "Tracking added"
+                    vm.message = "Pelacakan ditambah"
                 }
             }
 
@@ -114,7 +114,7 @@ fun TrackingPanel(vm: EditorViewModel) {
             }
         }
     }
-    PanelFrame("Tracking", vm, height = 200.dp, titleOnTop = true) {
+    PanelFrame("Pelacakan", vm, height = 200.dp, titleOnTop = true) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val running = progress
             Text(
@@ -176,7 +176,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
                     progress = null
                     vm.applyView(result)
                     vm.panel = null
-                    vm.message = "Camera tracking added"
+                    vm.message = "Pelacakan kamera ditambah"
                 }
             }
 
@@ -188,7 +188,7 @@ fun CameraTrackingPanel(vm: EditorViewModel) {
             }
         }
     }
-    PanelFrame("Camera tracking", vm, height = 300.dp, titleOnTop = true) {
+    PanelFrame("Lacak kamera", vm, height = 300.dp, titleOnTop = true) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Select tracking subject", style = Type.Small.copy(color = Palette.TextSecondary, fontSize = 13.sp))
             Spacer(Modifier.height(10.dp))

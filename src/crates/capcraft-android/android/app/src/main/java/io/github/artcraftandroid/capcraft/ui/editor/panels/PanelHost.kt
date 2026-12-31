@@ -66,6 +66,10 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.editor.EditorMetrics
 import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
+import io.github.artcraftandroid.capcraft.ui.common.Grabber
+import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.glassSheet
+import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
 import kotlin.math.abs
@@ -82,8 +86,8 @@ fun PanelHost(vm: EditorViewModel) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = panel != null,
-            enter = slideInVertically(tween(200)) { it },
-            exit = slideOutVertically(tween(160)) { it },
+            enter = slideInVertically(io.github.artcraftandroid.capcraft.ui.common.glassSpring()) { it },
+            exit = slideOutVertically(io.github.artcraftandroid.capcraft.ui.common.glassSpring()) { it },
         ) {
             val p = remember(panel) { panel } ?: return@AnimatedVisibility
             when (p) {
@@ -129,6 +133,7 @@ fun PanelHost(vm: EditorViewModel) {
                 Panel.AutoReframe -> AutoReframePanel(vm)
                 Panel.Retouch -> RetouchPanel(vm)
                 Panel.Graphs -> GraphsPanel(vm)
+                Panel.Keyframes -> KeyframesPanel(vm)
                 Panel.Layer -> LayerPanel(vm)
                 Panel.EffectObject -> EffectObjectPanel(vm)
                 Panel.LayerAdjust -> LayerAdjustPanel(vm)
@@ -178,11 +183,16 @@ fun PanelFrame(
                 Box(Modifier.weight(1f)) { header() }
             } else {
                 Box(Modifier.weight(1f)) { left?.invoke() }
-                Text(title, style = Type.BodyStrong.copy(fontSize = 16.sp, color = Palette.DockText))
+                Text(title, style = Type.Headline.copy(fontSize = 16.sp))
             }
             Box(Modifier.then(if (header != null) Modifier.padding(end = 12.dp) else Modifier.weight(1f)), contentAlignment = Alignment.CenterEnd) {
-                Box(Modifier.size(44.dp).clickable(onClick = onDone), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Check, Palette.DockText, size = 26.dp, description = "Done")
+                Box(
+                    Modifier.size(38.dp)
+                        .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 6.dp)
+                        .clickable(onClick = onDone),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Glyph(LucideIcons.Check, Palette.OnAccent, size = 20.dp, description = "Selesai")
                 }
             }
         }
@@ -190,20 +200,20 @@ fun PanelFrame(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-            .background(Palette.DockSelected)
+            .padding(horizontal = 6.dp)
+            .glassSheet()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .navigationBarsPadding()
             .imePadding(),
     ) {
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) { Grabber() }
         if (titleOnTop) {
             bar()
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
-            Column(Modifier.fillMaxWidth().height(full - 51.dp)) { content() }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(Palette.Divider))
+            Column(Modifier.fillMaxWidth().height(full - 64.dp)) { content() }
         } else {
-            // a hairline sets the title bar apart from what it closes
-            Column(Modifier.fillMaxWidth().height(full - 50.5.dp)) { content() }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color(0xFF3C3C3C)))
+            Column(Modifier.fillMaxWidth().height(full - 63.5.dp)) { content() }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(Palette.Divider))
             bar()
         }
     }
@@ -329,7 +339,7 @@ fun CapSlider(
         label = "slider-value",
     )
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
-        val thumb = 18.dp
+        val thumb = 24.dp
         val travel = maxWidth - thumb
         Column(Modifier.fillMaxWidth()) {
             if (label != null) {
@@ -359,18 +369,18 @@ fun CapSlider(
                         Modifier
                             .size(thumb)
                             .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(if (filled) Color.White else Palette.DockSelected)
-                            .border(2.dp, Color.White, androidx.compose.foundation.shape.CircleShape),
+                            .background(Color.White)
+                            .border(0.5.dp, Palette.GlassBorder, androidx.compose.foundation.shape.CircleShape),
                     )
                 },
                 track = { _ ->
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(4.dp)) {
                         val y = size.height / 2
                         if (track != null) {
                             drawLine(track, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                             return@Canvas
                         }
-                        drawLine(Color(0xFF4A4A4A), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(Palette.CardPressed, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         drawLine(Palette.Accent, androidx.compose.ui.geometry.Offset(size.width * zero, y), androidx.compose.ui.geometry.Offset(size.width * fraction, y), size.height, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         if (centred) {
                             val x = size.width * zero
@@ -383,27 +393,34 @@ fun CapSlider(
     }
 }
 
-/** A row of text tabs, the selected one white and underlined. */
+/** Tabs as an iOS segmented control: a glass track, the chosen one a blue capsule. */
 @Composable
 fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { i, label ->
-            Column(
-                Modifier.clickable { onSelect(i) }.padding(horizontal = 10.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            val on = i == selected
+            val interaction = remember { MutableInteractionSource() }
+            Box(
+                Modifier.pressScale(interaction, 0.94f)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(if (on) Palette.Accent else Palette.GlassCard)
+                    .clickable(interactionSource = interaction, indication = null) { onSelect(i) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
                     style = Type.Body.copy(
-                        color = if (i == selected) Palette.Text else Palette.TextSecondary,
-                        fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = 14.sp,
+                        color = if (on) Palette.OnAccent else Palette.TextSecondary,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     ),
+                    maxLines = 1,
                 )
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.size(24.dp, 2.dp).background(if (i == selected) Palette.Accent else Color.Transparent))
             }
         }
     }
@@ -447,9 +464,9 @@ fun GridTile(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF333333))
-                .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier),
+                .clip(RoundedCornerShape(16.dp))
+                .background(Palette.GlassCard)
+                .then(if (selected) Modifier.border(2.5.dp, Palette.Accent, RoundedCornerShape(16.dp)) else Modifier),
             contentAlignment = Alignment.Center,
         ) { content() }
         Spacer(Modifier.height(6.dp))
@@ -475,18 +492,18 @@ fun ChoiceTile(
         Box(
             Modifier
                 .size(size)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Palette.Card)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Palette.GlassCard)
                 .then(if (selected) Modifier.background(Color(0x22FFFFFF)) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             content()
             if (selected) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(Color.Transparent)) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color.Transparent)) {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         drawRoundRect(
-                            Color.White,
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+                            Palette.Accent,
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
                             style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
                         )
                     }
@@ -503,8 +520,8 @@ fun ChoiceTile(
 private data class Curve(val name: String, val points: List<Pair<Double, Double>>?)
 
 private val CURVES = listOf(
-    Curve("None", null),
-    Curve("Custom", listOf(0.0 to 1.0, 0.25 to 1.0, 0.5 to 1.0, 0.75 to 1.0, 1.0 to 1.0)),
+    Curve("Tanpa kurva", null),
+    Curve("Kustom", listOf(0.0 to 1.0, 0.25 to 1.0, 0.5 to 1.0, 0.75 to 1.0, 1.0 to 1.0)),
     Curve("Montage", listOf(0.0 to 1.5, 0.25 to 1.0, 0.5 to 0.4, 0.75 to 1.0, 1.0 to 1.5)),
     Curve("Hero", listOf(0.0 to 1.0, 0.35 to 1.0, 0.5 to 0.2, 0.65 to 1.0, 1.0 to 1.0)),
     Curve("Bullet", listOf(0.0 to 2.0, 0.4 to 0.25, 0.6 to 0.25, 1.0 to 2.0)),
@@ -538,10 +555,10 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 contentAlignment = Alignment.Center,
             ) { if (pitchFollows) Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.OnAccent)) }
             Spacer(Modifier.width(8.dp))
-            Text("Change audio pitch", style = Type.Small.copy(color = Palette.DockText, fontSize = 13.sp), maxLines = 1)
+            Text("Ubah nada audio", style = Type.Small.copy(color = Palette.DockText, fontSize = 13.sp), maxLines = 1)
         }
     }
-    PanelFrame(if (curve) "Curve" else "Speed", vm, height = if (sound) 200.dp else 230.dp, left = if (curve || !clip.audible || sound) null else pitch) {
+    PanelFrame(if (curve) "Kurva kecepatan" else "Kecepatan", vm, height = if (sound) 250.dp else 280.dp, left = if (curve || !clip.audible || sound) null else pitch) {
         if (tab == 0) {
             var speed by remember(clip.id) { mutableFloatStateOf(clip.speed.toFloat()) }
             val sourceUs = (clip.durationUs * clip.speed).toLong()
@@ -551,7 +568,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
             } else {
                 // the lengths before and after, heading the sheet
                 Row(Modifier.padding(start = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Duration:  %.1fs".format(sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
+                    Text("Durasi:  %.1f dtk".format(sourceUs / 1e6), style = Type.Small.copy(fontSize = 14.sp, color = Palette.TextSecondary))
                     Text("  →  ", style = Type.Small.copy(fontSize = 14.sp, color = Color(0xFFFFC94D)))
                     Text("%.1fs".format(sourceUs / 1e6 / speed), style = Type.Small.copy(fontSize = 14.sp, color = Palette.Text))
                 }
@@ -573,6 +590,35 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 label = "%.1fx".format(speed),
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(0.5f, 1f, 1.5f, 2f, 3f).forEach { preset ->
+                    val on = abs(speed - preset) < 0.05f
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
+                            .background(if (on) Palette.Accent else Palette.GlassCard)
+                            .clickable {
+                                speed = preset
+                                vm.command(
+                                    JSONObject().put("op", "setClipSpeed").put("clipId", clip.id).put("speed", preset.toDouble()),
+                                )
+                            }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (preset == 1f) "1x" else "${preset}x".replace(".0", ""),
+                            style = Type.Body.copy(
+                                fontSize = 14.sp,
+                                color = if (on) Palette.OnAccent else Palette.Text,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    }
+                }
+            }
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(18.dp)) {
                 val travel = maxWidth - 20.dp
                 for ((mark, text) in listOf(0.1f to "0.1x", 1f to "1x", 2f to "2x", 5f to "5x", 10f to "10x", 16f to "16x")) {
@@ -597,7 +643,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 12.dp)) {
                     CURVES.forEach { c ->
                         val selected = if (c.points == null) current == null else current != null && sameCurve(current, c.points)
-                        ChoiceTile(if (selected && c.points != null) "Edit" else c.name, selected, onClick = {
+                        ChoiceTile(if (selected && c.points != null) "Edit kurva" else c.name, selected, onClick = {
                             // a second tap on the chosen curve opens it for editing
                             if (selected && c.points != null) {
                                 editing = true
@@ -607,14 +653,14 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                                 JSONArray().apply { pts.forEach { (at, s) -> put(JSONObject().put("at", at).put("speed", s)) } }
                             } ?: JSONObject.NULL
                             vm.command(JSONObject().put("op", "setClipSpeedCurve").put("clipId", clip.id).put("curve", curve))
-                            if (c.name == "Custom") editing = true
+                            if (c.name == "Kustom") editing = true
                         }) {
                             CurveGlyph(c.points)
                         }
                     }
                     // a curve edited away from every preset still shows, and opens
                     if (current != null && CURVES.none { it.points != null && sameCurve(current, it.points) }) {
-                        ChoiceTile("Edit", true, onClick = { editing = true }) { CurveGlyph(current) }
+                        ChoiceTile("Edit kurva", true, onClick = { editing = true }) { CurveGlyph(current) }
                     }
                 }
             }
@@ -714,7 +760,7 @@ private fun BlendPanel(vm: EditorViewModel) {
     val json = remember(clip.json) { vm.clipJson(clip.id) }
     val current = json?.optString("blend")?.ifEmpty { "normal" } ?: "normal"
     var v by remember(clip.id) { mutableFloatStateOf(((json?.optDouble("opacity", 1.0) ?: 1.0) * 100).toFloat()) }
-    PanelFrame("Splice", vm, height = 190.dp) {
+    PanelFrame("Sambung", vm, height = 190.dp) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 6.dp, end = 6.dp, top = 10.dp)) {
             BLENDS.forEach { (id, label) ->
                 ChoiceTile(label, current == id, onClick = {
@@ -849,16 +895,18 @@ private fun volumeToSlider(v: Float): Float = (if (v <= 100f) v * 5f else 500f +
 @Composable
 fun CheckChip(label: String, on: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+        Modifier.clip(RoundedCornerShape(percent = 50))
+            .background(if (on) Palette.Accent.copy(alpha = 0.18f) else Palette.GlassCard)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
+            Modifier.size(19.dp).clip(RoundedCornerShape(percent = 50))
                 .background(if (on) Palette.Accent else Color.Transparent)
-                .then(if (on) Modifier else Modifier.border(1.5.dp, Palette.TextSecondary, RoundedCornerShape(4.dp))),
+                .then(if (on) Modifier else Modifier.border(1.5.dp, Palette.TextSecondary, RoundedCornerShape(percent = 50))),
             contentAlignment = Alignment.Center,
         ) {
-            if (on) Glyph(LucideIcons.Check, Palette.Black, size = 14.dp)
+            if (on) Glyph(LucideIcons.Check, Palette.OnAccent, size = 13.dp)
         }
         Spacer(Modifier.width(6.dp))
         Text(label, style = Type.Small.copy(color = Palette.Text))
@@ -871,7 +919,7 @@ private fun OpacityPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
     val start = remember(clip.id) { vm.clipJson(clip.id)?.optDouble("opacity", 1.0) ?: 1.0 }
     var v by remember(clip.id) { mutableFloatStateOf((start * 100).toFloat()) }
-    PanelFrame("Opacity", vm, height = 170.dp) {
+    PanelFrame("Opasitas", vm, height = 170.dp) {
         Spacer(Modifier.height(40.dp))
         ValueSlider(
             value = v,
@@ -894,35 +942,35 @@ private fun FadePanel(vm: EditorViewModel) {
     var fadeIn by remember(clip.id) { mutableFloatStateOf((json?.optDouble("fadeIn", 0.0) ?: 0.0).toFloat().coerceAtMost(max)) }
     var fadeOut by remember(clip.id) { mutableFloatStateOf((json?.optDouble("fadeOut", 0.0) ?: 0.0).toFloat().coerceAtMost(max)) }
     // a short sheet, the names indented and the sliders stopping short of the edge, as the reference's
-    PanelFrame("Fade", vm, height = 168.dp) {
+    PanelFrame("Pudar", vm, height = 168.dp) {
         val inset = Modifier.padding(start = 34.dp, end = 50.dp)
         Spacer(Modifier.height(10.dp))
         ValueSlider(fadeIn, 0f..max, { "%.1fs".format(it) }, {
             fadeIn = it
             vm.patch(clip.id, JSONObject().put("fadeIn", it.toDouble()), gesture = "fadein")
-        }, { vm.endGesture() }, inset, title = "Fade in")
+        }, { vm.endGesture() }, inset, title = "Pudar masuk")
         ValueSlider(fadeOut, 0f..max, { "%.1fs".format(it) }, {
             fadeOut = it
             vm.patch(clip.id, JSONObject().put("fadeOut", it.toDouble()), gesture = "fadeout")
-        }, { vm.endGesture() }, inset, title = "Fade out")
+        }, { vm.endGesture() }, inset, title = "Pudar keluar")
     }
 }
 
 // ── Aspect ratio ──
 
-private data class Ratio(val label: String, val w: Int, val h: Int)
+private data class Ratio(val label: String, val w: Int, val h: Int, val hint: String = "")
 
 private val RATIOS = listOf(
-    Ratio("Original", 0, 0),
-    Ratio("9:16", 9, 16),
-    Ratio("16:9", 16, 9),
-    Ratio("1:1", 1, 1),
+    Ratio("Asli", 0, 0),
+    Ratio("9:16", 9, 16, "TikTok/Reels"),
+    Ratio("16:9", 16, 9, "YouTube"),
+    Ratio("1:1", 1, 1, "Kotak"),
     Ratio("4:3", 4, 3),
     Ratio("3:4", 3, 4),
     Ratio("5.8\"", 18, 39),
-    Ratio("4:5", 4, 5),
+    Ratio("4:5", 4, 5, "Feed"),
     Ratio("2:1", 2, 1),
-    Ratio("2.35:1", 235, 100),
+    Ratio("2.35:1", 235, 100, "Sinema"),
     Ratio("1.85:1", 185, 100),
     Ratio("21:9", 21, 9),
     Ratio("1:2", 1, 2),
@@ -935,7 +983,7 @@ fun frameFor(w: Int, h: Int): Pair<Int, Int> =
 @Composable
 private fun RatioPanel(vm: EditorViewModel) {
     val t = vm.timeline ?: return
-    PanelFrame("Ratio", vm, height = 180.dp) {
+    PanelFrame("Rasio", vm, height = 196.dp) {
         Row(
             Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.Bottom,
@@ -963,8 +1011,8 @@ private fun RatioPanel(vm: EditorViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF3A3A3A))
-                            .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier),
+                        Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(12.dp)).background(Palette.GlassCard)
+                            .then(if (selected) Modifier.border(2.5.dp, Palette.Accent, RoundedCornerShape(12.dp)) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (r.w == 0) {
@@ -978,6 +1026,9 @@ private fun RatioPanel(vm: EditorViewModel) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(r.label, style = Type.Small.copy(fontSize = 12.sp, color = if (selected) Palette.Text else Palette.DockText))
+                    if (r.hint.isNotEmpty()) {
+                        Text(r.hint, style = Type.Tiny.copy(color = if (selected) Palette.AccentOnDark else Palette.TextTertiary), maxLines = 1)
+                    }
                 }
             }
         }
@@ -1024,7 +1075,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableIntStateOf(0) }
     val categories = remember(packages) {
-        listOf("All") + packages.map { it.category }.distinct().sortedBy { TRANSITION_ORDER.indexOf(it).let { i -> if (i < 0) 99 else i } }
+        listOf("Semua") + packages.map { it.category }.distinct().sortedBy { TRANSITION_ORDER.indexOf(it).let { i -> if (i < 0) 99 else i } }
     }
     // the bookmark ahead of the tabs: the transitions kept by a long press
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -1051,8 +1102,8 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
         targets.forEach { batch.put(JSONObject().put("op", "updateClip").put("clipId", it).put("patch", JSONObject().put("transitionIn", value))) }
         vm.edit { applyBatch(batch.toString()) }
     }
-    PanelFrame("Transitions", vm, tall = !browsing, towering = browsing, titleOnTop = true, header = {
-        SearchField(query, { query = it }, "Search transitions")
+    PanelFrame("Transisi", vm, tall = !browsing, towering = browsing, titleOnTop = true, header = {
+        SearchField(query, { query = it }, "Cari transisi")
     }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.padding(start = 10.dp).size(36.dp).clickable { keptTab = true; query = "" }, contentAlignment = Alignment.Center) {
@@ -1070,11 +1121,11 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val none = if (query.isBlank() && !keptTab) 1 else 0
             if (keptTab && query.isBlank() && shown.isEmpty()) {
-                Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.align(Alignment.Center))
+                Text("Tekan lama salah satu untuk menyimpannya di sini", style = Type.Small, modifier = Modifier.align(Alignment.Center))
             }
             ChoiceGrid(shown.size + none, Modifier.fillMaxSize()) { i ->
                 if (i < none) {
-                    GridTile("None", chosen == null, onClick = { chosen = null; applyTo(null, duration, false) }) {
+                    GridTile("Tanpa", chosen == null, onClick = { chosen = null; applyTo(null, duration, false) }) {
                         Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 26.dp)
                     }
                 } else {
@@ -1087,7 +1138,7 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                             browsing = false
                             applyTo(p.id, duration, false)
                         },
-                        onLongClick = { vm.message = if (Favorites.toggle(context, "transition", p.id)) "Added to favorites" else "Removed from favorites" },
+                        onLongClick = { vm.message = if (Favorites.toggle(context, "transition", p.id)) "Ditambah ke favorit" else "Dihapus dari favorit" },
                     ) {
                         TransitionGlyph(p.id, playing = true, from = from, to = to, modifier = Modifier.fillMaxSize())
                         if (p.id in kept) {
@@ -1107,14 +1158,14 @@ private fun TransitionPanel(vm: EditorViewModel, clipId: String) {
                         .background(Color(0xF2333333))
                         .clickable {
                             applyTo(chosen, duration, true)
-                            vm.message = "Applied to all"
+                            vm.message = "Diterapkan ke semua"
                         }
                         .padding(horizontal = 14.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Glyph(LucideIcons.Layers, Palette.Text, size = 16.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Apply to all", style = Type.Body.copy(color = Palette.Text))
+                    Text("Terapkan ke semua", style = Type.Body.copy(color = Palette.Text))
                 }
             }
         }
@@ -1139,8 +1190,8 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Row(
-        Modifier.padding(start = 12.dp, end = 4.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF3A3A3A)).padding(horizontal = 10.dp),
+        Modifier.padding(start = 12.dp, end = 4.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(percent = 50))
+            .background(Palette.GlassCard).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Glyph(LucideIcons.Search, Palette.TextSecondary, size = 16.dp)

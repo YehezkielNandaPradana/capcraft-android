@@ -88,6 +88,8 @@ import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.Toast
+import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -126,20 +128,20 @@ private class HomeColors(
 
 private val LightHome = HomeColors(
     dark = false,
-    Background = Color.White,
-    Ink = Color(0xFF161823),
+    Background = Color(0xFFF2F2F7),
+    Ink = Color(0xFF000000),
     OnInk = Color.White,
-    Muted = Color(0xFF8A8B91),
-    Hairline = Color(0xFFECECEE),
-    Tile = Color(0xFFF1F1F3),
-    Card = Color(0xC7FFFFFF),
-    Sheet = Color.White,
-    Field = Color(0xFFF1F2F4),
-    Grabber = Color(0xFFDADADD),
-    Ring = Color(0xFFC4C4C8),
-    More = Color(0xFFC6D1DB),
-    Wash = listOf(Color(0xFFA6D3F2), Color(0xFFDDE3E8)),
-    Round = Color(0xFFEFF2F5),
+    Muted = Color(0xFF8E8E93),
+    Hairline = Color(0xFFD8D8DE),
+    Tile = Color.White,
+    Card = Color(0xD9FFFFFF),
+    Sheet = Color(0xFFF2F2F7),
+    Field = Color(0xFFE3E3E8),
+    Grabber = Color(0xFFC7C7CC),
+    Ring = Color(0xFFC7C7CC),
+    More = Palette.Accent,
+    Wash = listOf(Color(0xFFDCEBFF), Color(0xFFF2F2F7)),
+    Round = Color(0xFFE9E9EE),
 )
 
 /** The same pages in the editor's blacks and greys. */
@@ -151,14 +153,14 @@ private val DarkHome = HomeColors(
     Muted = Color(0xFF9A9BA1),
     Hairline = Palette.Divider,
     Tile = Palette.Card,
-    Card = Color(0xC71A1A1A),
+    Card = Color(0xD91C1C1E),
     Sheet = Palette.Panel,
     Field = Palette.CardPressed,
     Grabber = Palette.DockBack,
     Ring = Color(0xFF5C5C60),
     More = Palette.CardPressed,
-    Wash = listOf(Color(0xFF15293A), Color(0xFF0B0B0D)),
-    Round = Color(0xFF262A30),
+    Wash = listOf(Color(0xFF10233A), Color(0xFF000000)),
+    Round = Color(0xFF2C2C2E),
 )
 
 private val Home: HomeColors
@@ -438,8 +440,8 @@ fun HomeScreen(
         if (deletingMany) {
             val picked = managing.orEmpty()
             HomeConfirm(
-                text = "Move ${picked.size} project${if (picked.size == 1) "" else "s"} to the Trash? They're kept there for 30 days.",
-                confirm = "Move",
+                text = "Pindah ${picked.size} proyek ke Sampah? Proyek disimpan di sana selama 30 hari.",
+                confirm = "Pindah",
                 onDismiss = { deletingMany = false },
             ) {
                 deletingMany = false
@@ -465,6 +467,12 @@ fun HomeScreen(
                     }
                 },
                 onDelete = { menuFor = null; deleting = p },
+                onToggleFavorite = {
+                    val now = !isFavorite(p)
+                    setFavorite(p, now)
+                    message = if (now) "Ditambah ke Favorit" else "Dihapus dari Favorit"
+                    refresh++
+                },
             )
         }
         renaming?.let { p ->
@@ -480,7 +488,7 @@ fun HomeScreen(
         deleting?.let { p ->
             HomeConfirm(
                 text = "Pindah proyek ini ke Sampah? Proyek disimpan di sana selama 30 hari.",
-                confirm = "Move",
+                confirm = "Pindah",
                 onDismiss = { deleting = null },
             ) {
                 deleting = null
@@ -511,7 +519,7 @@ fun HomeScreen(
         purging?.let { p ->
             HomeConfirm(
                 text = "Hapus proyek ini permanen? Tindakan ini tidak bisa dibatalkan.",
-                confirm = "Delete",
+                confirm = "Hapus",
                 onDismiss = { purging = null },
             ) {
                 purging = null
@@ -544,39 +552,53 @@ private fun EditTab(
         Box(Modifier.fillMaxWidth()) {
             HeroArt(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
-                        Glyph(LucideIcons.Search, Color.White, size = 24.dp, description = "Cari proyek")
+                Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("CapCraft", style = ink(34f, FontWeight.Bold, Color.White), modifier = Modifier.weight(1f))
+                    Box(
+                        Modifier.size(40.dp).glass(RoundedCornerShape(percent = 50), tint = Color(0x33FFFFFF), border = Color(0x40FFFFFF), elevation = 0.dp)
+                            .clickable(onClick = onSearch),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glyph(LucideIcons.Search, Color.White, size = 20.dp, description = "Cari proyek")
                     }
                 }
-                Spacer(Modifier.height(176.dp))
+                Spacer(Modifier.height(150.dp))
                 Column(Modifier.padding(horizontal = 16.dp).clickable(onClick = onNewVideo)) {
                     Text("Siap kapan pun kamu mau", style = ink(14f, color = Color.White.copy(alpha = 0.92f)))
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Buat video berikutnya", style = ink(21f, FontWeight.Bold, Color.White))
+                        Text("Buat video berikutnya", style = ink(28f, FontWeight.Bold, Color.White))
                         Spacer(Modifier.width(6.dp))
-                        Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(22.dp).clip(RoundedCornerShape(percent = 50)).background(Color.White.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
                             Glyph(LucideIcons.ChevronRight, Color.White, size = 14.dp)
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CreateCard("Video baru", Modifier.weight(1.7f), onNewVideo) {
-                        Glyph(LucideIcons.Plus, Home.OnInk, size = 18.dp)
+                Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CreateCard("Proyek Baru", Modifier.weight(1.7f), onNewVideo, primary = true) {
+                        Glyph(LucideIcons.Plus, Color.White, size = 20.dp)
                     }
                     CreateCard("Edit foto", Modifier.weight(1f), onCaptions) {
-                        Glyph(LucideIcons.Image, Home.OnInk, size = 16.dp)
+                        Glyph(LucideIcons.Image, Palette.Accent, size = 18.dp)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
             }
         }
         if (projects.isNotEmpty()) {
-            // the recent projects scroll under a narrow card pinned at the right that opens them all,
-            // as the reference's strip
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Terakhir diedit", style = ink(20f, FontWeight.Bold), modifier = Modifier.weight(1f))
+                Text(
+                    "Lihat semua",
+                    style = ink(15f, color = Palette.Accent),
+                    modifier = Modifier.clickable(onClick = onAllProjects).padding(4.dp),
+                )
+            }
+            // the recent projects scroll under a narrow card pinned at the right that opens them all
             Box(Modifier.fillMaxWidth()) {
                 LazyRow(
                     contentPadding = PaddingValues(start = 16.dp, end = 70.dp),
@@ -586,28 +608,40 @@ private fun EditTab(
                 }
                 Box(
                     Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(46.dp, 70.dp)
-                        .clip(RoundedCornerShape(6.dp)).background(Home.More).clickable(onClick = onAllProjects),
+                        .clip(RoundedCornerShape(16.dp)).background(Home.More).clickable(onClick = onAllProjects),
                     contentAlignment = Alignment.Center,
                 ) { Glyph(LucideIcons.ChevronRight, Color.White, size = 24.dp, description = "Semua proyek") }
             }
             Spacer(Modifier.height(12.dp))
         }
-        SHORTCUTS.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                row.forEach { s ->
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onShortcut(s) }.padding(vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Glyph(s.icon, Home.Ink, size = 26.dp)
-                        Spacer(Modifier.height(10.dp))
-                        Text(s.label, style = ink(13f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(18.dp))
+        Text("Alat cepat", style = ink(20f, FontWeight.Bold), modifier = Modifier.padding(start = 16.dp, bottom = 10.dp))
+        Column(
+            Modifier.padding(horizontal = 16.dp)
+                .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 8.dp)
+                .padding(vertical = 6.dp),
+        ) {
+            SHORTCUTS.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { s ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onShortcut(s) }.padding(vertical = 16.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(48.dp).clip(RoundedCornerShape(percent = 50))
+                                    .background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Glyph(s.icon, Palette.Accent, size = 23.dp) }
+                            Spacer(Modifier.height(8.dp))
+                            Text(s.label, style = ink(12.5f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }
 
@@ -624,14 +658,19 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {},
     ) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            Text(title, style = ink(22f, FontWeight.Bold))
-            Spacer(Modifier.height(18.dp))
+            Text(title, style = ink(28f, FontWeight.Bold))
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier.fillMaxWidth()
+                    .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 8.dp)
+                    .padding(vertical = 6.dp),
+            ) {
             tools.forEach { (id, name, line) ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onTool(id) }.padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { onTool(id) }.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Home.Round), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)), contentAlignment = Alignment.Center) {
                         Glyph(
                             when (id) {
                                 "record" -> LucideIcons.Mic
@@ -642,7 +681,7 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
                                 "framecapture" -> LucideIcons.ImagePlay
                                 else -> LucideIcons.AudioLines
                             },
-                            Home.Ink,
+                            Palette.Accent,
                             size = 22.dp,
                         )
                     }
@@ -652,13 +691,14 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
                         Text(line, style = ink(13f, color = Home.Muted))
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(4.dp))
+            }
+            Spacer(Modifier.height(14.dp))
             Box(
-                Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Home.Round).clickable(onClick = onClose),
+                Modifier.size(52.dp).glass(RoundedCornerShape(percent = 50), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000))
+                    .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center,
-            ) { Glyph(LucideIcons.X, Home.Ink, size = 20.dp, description = "Close") }
+            ) { Glyph(LucideIcons.X, Home.Ink, size = 20.dp, description = "Tutup") }
         }
     }
 }
@@ -673,9 +713,9 @@ private fun HeroArt(modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFF27B9D9), Color(0xFF5C9CF0), Color(0xFF8B7CF2)), Offset.Zero, Offset(w, h * 0.8f)))
+        drawRect(Brush.linearGradient(listOf(Color(0xFF0A84FF), Color(0xFF007AFF), Color(0xFF0055CC)), Offset.Zero, Offset(w, h * 0.85f)))
         drawCircle(Brush.radialGradient(listOf(Color(0x66FFFFFF), Color.Transparent), Offset(w * 0.85f, h * 0.12f), w * 0.5f), w * 0.5f, Offset(w * 0.85f, h * 0.12f))
-        drawCircle(Brush.radialGradient(listOf(Color(0x40FFE4F2), Color.Transparent), Offset(w * 0.1f, h * 0.45f), w * 0.45f), w * 0.45f, Offset(w * 0.1f, h * 0.45f))
+        drawCircle(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color.Transparent), Offset(w * 0.1f, h * 0.45f), w * 0.45f), w * 0.45f, Offset(w * 0.1f, h * 0.45f))
         // a strip of frames running up the picture
         rotate(-14f, Offset(w * 0.6f, h * 0.3f)) {
             val fw = w * 0.2f
@@ -695,15 +735,27 @@ private fun HeroArt(modifier: Modifier) {
 
 /** A create card over the picture: a dark rounded square with the glyph, the label under it. */
 @Composable
-private fun CreateCard(label: String, modifier: Modifier, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+private fun CreateCard(label: String, modifier: Modifier, onClick: () -> Unit, primary: Boolean = false, glyph: @Composable () -> Unit) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
-        modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Home.Card).clickable(onClick = onClick),
+        modifier.fillMaxSize()
+            .pressScale(interaction)
+            .glass(
+                RoundedCornerShape(24.dp),
+                tint = if (primary) Palette.Accent else Home.Card,
+                border = if (primary) Color(0x40FFFFFF) else Color(0x33FFFFFF),
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).background(Home.Ink), contentAlignment = Alignment.Center) { glyph() }
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(percent = 50))
+                .background(if (primary) Color.White.copy(alpha = 0.24f) else Palette.Accent.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) { glyph() }
         Spacer(Modifier.height(10.dp))
-        Text(label, style = ink(15f, FontWeight.Medium), maxLines = 1)
+        Text(label, style = ink(16f, FontWeight.SemiBold, if (primary) Color.White else Home.Ink), maxLines = 1)
     }
 }
 
@@ -711,13 +763,13 @@ private fun CreateCard(label: String, modifier: Modifier, onClick: () -> Unit, g
 @Composable
 private fun StripTile(p: ProjectSummary, onClick: () -> Unit) {
     val cover = rememberCover(p)
-    Box(Modifier.size(70.dp).clip(RoundedCornerShape(6.dp)).background(Home.Tile).clickable(onClick = onClick)) {
+    Box(Modifier.size(76.dp).clip(RoundedCornerShape(16.dp)).background(Home.Tile).clickable(onClick = onClick)) {
         cover?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
         Box(Modifier.fillMaxWidth().height(28.dp).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
         Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 5.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(if (isPhoto(p)) LucideIcons.Image else LucideIcons.Scissors, Color.White, size = 10.dp)
             Spacer(Modifier.width(3.dp))
-            Text(p.name.ifBlank { "Untitled" }, style = ink(10.5f, FontWeight.Medium, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name.ifBlank { "Tanpa judul" }, style = ink(10.5f, FontWeight.Medium, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -752,24 +804,33 @@ private fun ProjectsTab(
     onTrashMenu: (ProjectSummary) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    // All, Video and Photo, as the reference's chips sort its projects
+    // Semua, Video, Foto, Favorit
     var kind by remember { mutableIntStateOf(0) }
+    // 0 terbaru, 1 nama, 2 ukuran, 3 durasi
+    var sort by remember { mutableIntStateOf(0) }
     val shown = projects?.let { list ->
-        val sorted = when (kind) {
+        val filtered = when (kind) {
             1 -> list.filter { !isPhoto(it) }
             2 -> list.filter { isPhoto(it) }
+            3 -> list.filter { isFavorite(it) }
             else -> list
+        }
+        val sorted = when (sort) {
+            1 -> filtered.sortedBy { it.name.lowercase() }
+            2 -> filtered.sortedByDescending { it.sizeBytes }
+            3 -> filtered.sortedByDescending { it.durationUs }
+            else -> filtered.sortedByDescending { it.modifiedMs }
         }
         if (searching && query.isNotBlank()) sorted.filter { it.name.contains(query.trim(), ignoreCase = true) } else sorted
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {
                     val focus = remember { FocusRequester() }
                     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
                     Row(
-                        Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(8.dp)).background(Home.Tile).padding(horizontal = 10.dp),
+                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(percent = 50)).background(Home.Field).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Glyph(LucideIcons.Search, Home.Muted, size = 18.dp)
@@ -787,32 +848,34 @@ private fun ProjectsTab(
                         }
                     }
                     Text(
-                        "Cancel",
+                        "Batal",
                         style = ink(15f),
                         modifier = Modifier.clickable { query = ""; onSearching(false) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 } else {
-                    Text("Proyek", style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
+                    Text("Proyek", style = ink(34f, FontWeight.Bold), modifier = Modifier.weight(1f))
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Cari proyek")
                     }
                 }
             }
-            // the shelves along the top, as the reference has its Local and Trash
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                listOf("Local" to false, "Trash" to true).forEach { (label, isTrash) ->
+            // Lokal / Sampah as an iOS segmented control
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
+                    .clip(RoundedCornerShape(percent = 50)).background(Home.Field).padding(3.dp),
+            ) {
+                listOf("Lokal" to false, "Sampah" to true).forEach { (label, isTrash) ->
                     val on = showingTrash == isTrash
-                    Column(
-                        Modifier.clickable { onShowTrash(isTrash) }.padding(horizontal = 10.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
+                            .background(if (on) Palette.Accent else Color.Transparent)
+                            .clickable { onShowTrash(isTrash) }.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, style = ink(15f, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) Home.Ink else Home.Muted))
-                        Spacer(Modifier.height(6.dp))
-                        Box(Modifier.size(28.dp, 2.dp).background(if (on) Home.Ink else Color.Transparent))
+                        Text(label, style = ink(14f, FontWeight.SemiBold, if (on) Color.White else Home.Muted))
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
             if (showingTrash) {
                 Text(
                     "Proyek di sini dihapus permanen setelah 30 hari.",
@@ -833,21 +896,40 @@ private fun ProjectsTab(
             }
             if (!projects.isNullOrEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Video", "Photo").forEachIndexed { i, name ->
+                    listOf("Semua", "Video", "Foto", "Favorit").forEachIndexed { i, name ->
                         Box(
-                            Modifier.height(34.dp).clip(RoundedCornerShape(8.dp))
-                                .border(if (i == kind) 1.5.dp else 1.dp, if (i == kind) Home.Ink else Home.Hairline, RoundedCornerShape(8.dp))
-                                .clickable { kind = i }.padding(horizontal = 18.dp),
+                            Modifier.height(34.dp).clip(RoundedCornerShape(percent = 50))
+                                .background(if (i == kind) Palette.Accent else Home.Field)
+                                .clickable { kind = i }.padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text(name, style = ink(14f, if (i == kind) FontWeight.Medium else FontWeight.Normal)) }
+                        ) {
+                            Text(
+                                name,
+                                style = ink(14f, FontWeight.SemiBold, if (i == kind) Color.White else Home.Ink),
+                            )
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Urut:", style = ink(13f, color = Home.Muted))
+                    listOf("Terbaru", "Nama", "Ukuran", "Durasi").forEachIndexed { i, name ->
+                        Text(
+                            name,
+                            style = ink(13f, if (i == sort) FontWeight.SemiBold else FontWeight.Normal, if (i == sort) Palette.Accent else Home.Muted),
+                            modifier = Modifier.clickable { sort = i }.padding(vertical = 4.dp),
+                        )
                     }
                 }
                 val count = shown?.size ?: projects.size
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$count project${if (count == 1) "" else "s"}", style = ink(16f, FontWeight.Medium), modifier = Modifier.weight(1f))
+                    Text("$count proyek", style = ink(16f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                     Text(
-                        if (managing == null) "Select" else "Done",
-                        style = ink(15f, color = Home.Muted),
+                        if (managing == null) "Pilih" else "Selesai",
+                        style = ink(15f, color = Palette.Accent),
                         modifier = Modifier.clickable { onManaging(if (managing == null) emptySet() else null) }.padding(8.dp),
                     )
                 }
@@ -857,7 +939,7 @@ private fun ProjectsTab(
                     CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                    Text(if (searching && query.isNotBlank()) "Proyek tidak ditemukan" else "Belum ada proyek", style = ink(14f, color = Home.Muted))
+                    Text(if (searching && query.isNotBlank()) "Proyek tidak ditemukan" else if (kind == 3) "Belum ada proyek favorit" else "Belum ada proyek", style = ink(14f, color = Home.Muted))
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(shown, key = { it.path }) { p ->
@@ -880,8 +962,7 @@ private fun ProjectsTab(
                     .align(Alignment.BottomEnd)
                     .padding(end = 14.dp, bottom = 14.dp)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Palette.Accent)
+                    .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF))
                     .clickable(onClick = onCreate)
                     .padding(start = 14.dp, end = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -890,7 +971,7 @@ private fun ProjectsTab(
                     Glyph(LucideIcons.Plus, Palette.Accent, size = 16.dp)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("Buat", style = ink(17f, FontWeight.Medium, Color.White))
+                Text("Proyek Baru", style = ink(16f, FontWeight.SemiBold, Color.White))
             }
         }
     }
@@ -899,14 +980,26 @@ private fun ProjectsTab(
 /** Whether [p] was made as a photo (Edit photo, Smart lighting, a collage of photos). */
 private fun isPhoto(p: ProjectSummary) = java.io.File(p.path, io.github.artcraftandroid.capcraft.ui.editor.PHOTO_MARK).exists()
 
+/** A favourite project carries a marker file in its folder, as a photo project carries its own. */
+private const val FAVORITE_MARK = "favorite.txt"
+
+private fun isFavorite(p: ProjectSummary) = java.io.File(p.path, FAVORITE_MARK).exists()
+
+private fun setFavorite(p: ProjectSummary, on: Boolean) {
+    val mark = java.io.File(p.path, FAVORITE_MARK)
+    if (on) runCatching { mark.writeText("1") } else runCatching { mark.delete() }
+}
+
 @Composable
 private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, onMenu: () -> Unit) {
     val cover = rememberCover(p)
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+            .glass(RoundedCornerShape(20.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x0F000000), elevation = 4.dp)
+            .clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(74.dp).clip(RoundedCornerShape(6.dp)).background(Home.Tile), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(70.dp).clip(RoundedCornerShape(14.dp)).background(Home.Field), contentAlignment = Alignment.Center) {
             if (cover != null) {
                 Image(cover.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
@@ -915,7 +1008,7 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name.ifBlank { "Untitled" }, style = ink(15f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name.ifBlank { "Tanpa judul" }, style = ink(16f, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text(stamp(p.modifiedMs), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
@@ -931,9 +1024,13 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
                 }
             }
         }
+        if (isFavorite(p)) {
+            Glyph(LucideIcons.Star, Color(0xFFFFCC00), size = 17.dp, description = "Favorit")
+            Spacer(Modifier.width(2.dp))
+        }
         if (ticked == null) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Ellipsis, Home.Muted, size = 20.dp, description = "More")
+                Glyph(LucideIcons.Ellipsis, Home.Muted, size = 20.dp, description = "Lainnya")
             }
         } else {
             Box(
@@ -964,9 +1061,13 @@ private fun size(bytes: Long): String = when {
 /** In Select, in place of the tab bar: all or none, and delete the ticked. */
 @Composable
 private fun SelectBar(all: Boolean, count: Int, onAll: () -> Unit, onDelete: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Home.Background).navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .glass(RoundedCornerShape(percent = 50), tint = if (Home.dark) Palette.Glass else Color(0xE6FFFFFF), border = if (Home.dark) Palette.GlassBorder else Color(0x14000000))
+                .height(56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(if (all) "Batal pilih semua" else "Pilih semua", style = ink(15f), modifier = Modifier.clickable(onClick = onAll).padding(8.dp))
             Spacer(Modifier.weight(1f))
             Text(
@@ -991,33 +1092,47 @@ private object JustEdited {
 @Composable
 private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
     val cover = latest?.let { rememberCover(it) }
-    Column(Modifier.fillMaxWidth().background(Home.Background).navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
-        Row(Modifier.fillMaxWidth().height(58.dp)) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .glass(
+                    RoundedCornerShape(percent = 50),
+                    tint = if (Home.dark) Palette.Glass else Color(0xE6FFFFFF),
+                    border = if (Home.dark) Palette.GlassBorder else Color(0x14000000),
+                )
+                .height(64.dp).padding(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             listOf(
                 Triple("Edit", LucideIcons.Scissors, 0),
                 Triple("Proyek", LucideIcons.Folder, 1),
                 Triple("Saya", LucideIcons.UserRound, 2),
             ).forEach { (label, icon, i) ->
                 val on = tab == i
+                val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Column(
-                    Modifier.weight(1f).fillMaxSize().clickable { onTab(i) },
+                    Modifier.weight(1f).fillMaxSize()
+                        .pressScale(interaction, 0.94f)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(if (on) Palette.Accent else Color.Transparent)
+                        .clickable(interactionSource = interaction, indication = null) { onTab(i) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    val tint = if (on) Color.White else Home.Muted
                     when {
-                        i == 1 && on -> Glyph(MaterialIcons.FolderFill, Home.Ink, size = 25.dp)
-                        i == 0 && on -> Glyph(MaterialIcons.ContentCut, Home.Ink, size = 24.dp)
+                        i == 1 && on -> Glyph(MaterialIcons.FolderFill, tint, size = 24.dp)
+                        i == 0 && on -> Glyph(MaterialIcons.ContentCut, tint, size = 23.dp)
                         i == 1 && cover != null -> Image(
                             cover.asImageBitmap(),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(23.dp).clip(RoundedCornerShape(6.dp)),
+                            modifier = Modifier.size(23.dp).clip(RoundedCornerShape(7.dp)),
                         )
-                        else -> Glyph(icon, if (on) Home.Ink else Home.Muted, size = 23.dp)
+                        else -> Glyph(icon, tint, size = 23.dp)
                     }
-                    Spacer(Modifier.height(3.dp))
-                    Text(label, style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) Home.Ink else Home.Muted))
+                    Spacer(Modifier.height(2.dp))
+                    Text(label, style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Medium, tint))
                 }
             }
         }
@@ -1036,20 +1151,25 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
     var clearing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { cache = withContext(Threads.commands) { cacheSize(context) } }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Pengaturan", style = ink(22f, FontWeight.Bold))
+        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Pengaturan", style = ink(34f, FontWeight.Bold))
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            SettingRow("Hapus cache", cache?.let(::size) ?: "") { clearing = true }
-            SettingRow("Lisensi", null, onLicences)
-            SettingRow("Tentang CapCraft", null, onAbout)
-            SettingRow("Versi", version, null)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x0F000000), elevation = 4.dp),
+            ) {
+                SettingRow("Hapus cache", cache?.let(::size) ?: "") { clearing = true }
+                SettingRow("Lisensi", null, onLicences)
+                SettingRow("Tentang CapCraft", null, onAbout)
+                SettingRow("Versi", version, null)
+            }
         }
     }
     if (clearing) {
         HomeConfirm(
             text = "Hapus cache? Pratinjau dan gelombang suara dibuat lagi saat dibutuhkan; proyek tetap aman.",
-            confirm = "Clear",
+            confirm = "Hapus",
             onDismiss = { clearing = false },
         ) {
             clearing = false
@@ -1069,12 +1189,12 @@ private fun appVersion(context: android.content.Context): String =
 @Composable
 private fun SettingRow(label: String, value: String?, onClick: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
-        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = ink(16f), modifier = Modifier.weight(1f))
             if (!value.isNullOrEmpty()) Text(value, style = ink(15f, color = Home.Muted))
             if (onClick != null && value == null) Glyph(LucideIcons.ChevronRight, Home.Muted, size = 20.dp)
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(Home.Hairline))
+        Box(Modifier.fillMaxWidth().padding(start = 18.dp).height(0.5.dp).background(Home.Hairline))
     }
 }
 
@@ -1085,8 +1205,13 @@ private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> U
     Column(Modifier.fillMaxSize().background(Home.Background).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
             Text(title, style = ink(17f, FontWeight.SemiBold))
-            Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.ChevronLeft, Home.Ink, size = 24.dp, description = "Back")
+            Box(
+                Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size(40.dp)
+                    .glass(RoundedCornerShape(percent = 50), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 4.dp)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Glyph(LucideIcons.ChevronLeft, Home.Ink, size = 22.dp, description = "Kembali")
             }
         }
         content()
@@ -1228,23 +1353,23 @@ private fun TrashSheet(p: ProjectSummary, onDismiss: () -> Unit, onRestore: () -
     val cover = rememberCover(p)
     Scrim(onDismiss, Alignment.BottomCenter) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(Home.Sheet)
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tint = Home.Sheet, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000))
                 .navigationBarsPadding().padding(bottom = 12.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Home.Grabber))
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(38.dp, 5.dp).clip(RoundedCornerShape(percent = 50)).background(Home.Grabber))
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)).background(Home.Tile)) {
                     cover?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(p.name.ifBlank { "Untitled" }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(p.name.ifBlank { "Tanpa judul" }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
                     Text(size(p.sizeBytes), style = ink(12f, color = Home.Muted))
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
-            SheetRow(LucideIcons.RotateCcw, "Restore", onRestore)
+            SheetRow(LucideIcons.RotateCcw, "Pulihkan", onRestore)
             SheetRow(LucideIcons.Trash2, "Hapus permanen", onDelete)
         }
     }
@@ -1252,39 +1377,44 @@ private fun TrashSheet(p: ProjectSummary, onDismiss: () -> Unit, onRestore: () -
 
 /** A project's menu: its cover and name at the top, then one row an action. */
 @Composable
-private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit, onToggleFavorite: () -> Unit) {
     val cover = rememberCover(p)
     Scrim(onDismiss, Alignment.BottomCenter) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(Home.Sheet)
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tint = Home.Sheet, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000))
                 .navigationBarsPadding().padding(bottom = 12.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Home.Grabber))
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(38.dp, 5.dp).clip(RoundedCornerShape(percent = 50)).background(Home.Grabber))
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)).background(Home.Tile)) {
                     cover?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(p.name.ifBlank { "Untitled" }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(p.name.ifBlank { "Tanpa judul" }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
                     Text("${size(p.sizeBytes)} · Diperbarui ${ago(p.modifiedMs)}", style = ink(12f, color = Home.Muted))
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
-            SheetRow(LucideIcons.Pencil, "Rename", onRename)
-            SheetRow(LucideIcons.Copy, "Duplicate", onDuplicate)
-            SheetRow(LucideIcons.Trash2, "Delete", onDelete)
+            SheetRow(LucideIcons.Star, if (isFavorite(p)) "Hapus dari Favorit" else "Tambah ke Favorit", onToggleFavorite)
+            SheetRow(LucideIcons.Pencil, "Ganti nama", onRename)
+            SheetRow(LucideIcons.Copy, "Duplikat", onDuplicate)
+            SheetRow(LucideIcons.Trash2, "Hapus", onDelete)
         }
     }
 }
 
 @Composable
 private fun SheetRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(54.dp).clickable(onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Glyph(icon, Home.Ink, size = 22.dp)
+    Row(Modifier.fillMaxWidth().height(56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(percent = 50))
+                .background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(icon, Palette.Accent, size = 19.dp) }
         Spacer(Modifier.width(14.dp))
-        Text(label, style = ink(16f))
+        Text(label, style = ink(16f, FontWeight.Medium))
     }
 }
 
@@ -1296,17 +1426,17 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Scrim(onDismiss, Alignment.BottomCenter) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(Home.Sheet)
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tint = Home.Sheet, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000))
                 .navigationBarsPadding().imePadding().padding(horizontal = 16.dp).padding(bottom = 12.dp),
         ) {
             Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
                 Text("Ganti nama", style = ink(16f, FontWeight.Bold))
                 Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onDismiss), contentAlignment = Alignment.CenterEnd) {
-                    Glyph(LucideIcons.X, Home.Ink, size = 22.dp, description = "Close")
+                    Glyph(LucideIcons.X, Home.Ink, size = 22.dp, description = "Tutup")
                 }
             }
             Row(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(6.dp)).background(Home.Field).padding(start = 14.dp, end = 6.dp),
+                Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(Home.Field).padding(start = 14.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicTextField(
@@ -1328,7 +1458,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
             Spacer(Modifier.height(18.dp))
             val ok = text.text.isNotBlank()
             Box(
-                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(6.dp))
+                Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(percent = 50))
                     .background(if (ok) Palette.Accent else Palette.Accent.copy(alpha = 0.4f))
                     .clickable(enabled = ok) { onDone(text.text.trim()) },
                 contentAlignment = Alignment.Center,
@@ -1342,18 +1472,18 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
 private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     Scrim(onDismiss, Alignment.Center) {
         Column(
-            Modifier.padding(horizontal = 40.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Home.Sheet).padding(20.dp),
+            Modifier.padding(horizontal = 32.dp).fillMaxWidth().glass(RoundedCornerShape(28.dp), tint = Home.Sheet, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000)).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(text, style = ink(16f).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Home.Field).clickable(onClick = onDismiss),
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(percent = 50)).background(Home.Field).clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
                 ) { Text("Batal", style = ink(15f, FontWeight.Medium)) }
                 Box(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent).clickable(onClick = onConfirm),
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(percent = 50)).background(Palette.Accent).clickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center,
                 ) { Text(confirm, style = ink(15f, FontWeight.Medium, Color.White)) }
             }

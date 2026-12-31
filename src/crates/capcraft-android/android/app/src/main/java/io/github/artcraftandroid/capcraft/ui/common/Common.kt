@@ -3,7 +3,6 @@ package io.github.artcraftandroid.capcraft.ui.common
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -22,23 +21,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import io.github.artcraftandroid.capcraft.ui.GlassShapes
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import kotlinx.coroutines.delay
 
-/** A list of actions sliding up from the bottom, with a Cancel row. */
+/**
+ * An iOS action sheet: a floating glass card of grouped actions, and Batal in
+ * a capsule of its own below it.
+ */
 @Composable
 fun ActionSheet(
     title: String? = null,
@@ -52,48 +53,67 @@ fun ActionSheet(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0x99000000))
+            .background(Palette.Scrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visibleState = shown,
-            enter = slideInVertically(tween(220)) { it },
-            exit = slideOutVertically(tween(180)) { it },
+            enter = slideInVertically(glassSpring()) { it } + fadeIn(),
+            exit = slideOutVertically(glassSpring()) { it } + fadeOut(),
         ) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-                    .background(Palette.Panel)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .padding(horizontal = 10.dp)
+                    .padding(bottom = 10.dp),
             ) {
-                if (title != null || body != null) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
-                        title?.let { Text(it, style = Type.BodyStrong, maxLines = 1) }
-                        body?.let {
-                            Spacer(Modifier.height(6.dp))
-                            Text(it, style = Type.Small)
+                Column(Modifier.fillMaxWidth().glassSheet(GlassShapes.Card)) {
+                    if (title != null || body != null) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            title?.let { Text(it, style = Type.Footnote.copy(fontWeight = FontWeight.SemiBold), maxLines = 1) }
+                            body?.let {
+                                Spacer(Modifier.height(4.dp))
+                                Text(it, style = Type.Footnote, textAlign = TextAlign.Center)
+                            }
+                        }
+                        Divider(Modifier.padding(horizontal = 16.dp))
+                    }
+                    actions.forEachIndexed { index, (label, action) ->
+                        if (index > 0) Divider(Modifier.padding(horizontal = 16.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onDismiss(); action() }
+                                .padding(vertical = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                style = Type.Body.copy(
+                                    fontSize = Type.Headline.fontSize,
+                                    color = if (label in destructive) Palette.Danger else Palette.AccentOnDark,
+                                ),
+                            )
                         }
                     }
-                    Divider()
                 }
-                for ((label, action) in actions) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onDismiss(); action() }
-                            .padding(horizontal = 20.dp, vertical = 15.dp),
-                    ) {
-                        Text(label, style = Type.Body.copy(color = if (label in destructive) Palette.Danger else Palette.Text))
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(8.dp).background(Palette.Black))
+                Spacer(Modifier.height(10.dp))
                 Box(
-                    Modifier.fillMaxWidth().clickable(onClick = onDismiss).padding(vertical = 15.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .glass(GlassShapes.Card, tint = Palette.GlassSheet)
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text("Cancel", style = Type.Body) }
+                ) {
+                    Text("Batal", style = Type.Headline.copy(color = Palette.AccentOnDark))
+                }
             }
         }
     }
@@ -104,7 +124,7 @@ fun Divider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(0.5.dp).background(Palette.Divider))
 }
 
-/** A centred dialog with a message, optional content, and Cancel / [confirm] buttons. */
+/** A centred iOS alert: a glass card, the message, then Batal / [confirm] capsules. */
 @Composable
 fun ConfirmDialog(
     text: String,
@@ -118,30 +138,51 @@ fun ConfirmDialog(
         Column(
             Modifier
                 .widthIn(max = 320.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Palette.Panel),
+                .glassSheet(GlassShapes.Dialog)
+                .padding(20.dp),
         ) {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)) {
-                Text(text, style = Type.BodyStrong.copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
-                content?.let {
-                    Spacer(Modifier.height(16.dp))
-                    it()
-                }
+            Text(
+                text,
+                style = Type.Headline.copy(textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            content?.let {
+                Spacer(Modifier.height(14.dp))
+                it()
             }
-            Divider()
-            Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Box(Modifier.weight(1f).fillMaxSize().clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
-                    Text("Cancel", style = Type.Body.copy(color = Palette.TextSecondary))
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .glass(GlassShapes.Capsule, tint = Palette.GlassCard, elevation = 0.dp)
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Batal", style = Type.BodyStrong.copy(color = Palette.Text))
                 }
-                Box(Modifier.weight(1f).fillMaxSize().clickable(onClick = onConfirm), contentAlignment = Alignment.Center) {
-                    Text(confirm, style = Type.BodyStrong.copy(color = if (destructive) Palette.Danger else Palette.Accent))
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .glass(
+                            GlassShapes.Capsule,
+                            tint = if (destructive) Palette.Danger else Palette.Accent,
+                            border = Palette.GlassBorder,
+                            elevation = 0.dp,
+                        )
+                        .clickable(onClick = onConfirm)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(confirm, style = Type.BodyStrong.copy(color = Palette.OnAccent, fontWeight = FontWeight.SemiBold))
                 }
             }
         }
     }
 }
 
-/** A short message near the bottom of the screen that goes away by itself. */
+/** A short glass capsule near the bottom of the screen that goes away by itself. */
 @Composable
 fun Toast(message: String?, bottom: androidx.compose.ui.unit.Dp = 120.dp, onGone: () -> Unit) {
     if (message == null) return
@@ -149,14 +190,17 @@ fun Toast(message: String?, bottom: androidx.compose.ui.unit.Dp = 120.dp, onGone
         delay(2200)
         onGone()
     }
-    Box(Modifier.fillMaxSize().padding(bottom = bottom), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(visible = true, enter = fadeIn(), exit = fadeOut()) {
+    Box(Modifier.fillMaxSize().padding(bottom = bottom, start = 24.dp, end = 24.dp), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(
+            visible = true,
+            enter = slideInVertically(glassSpring()) { it / 2 } + fadeIn(),
+            exit = fadeOut(),
+        ) {
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xE6333333))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) { Text(message, style = Type.Body) }
+                    .glass(GlassShapes.Capsule, tint = Palette.GlassSheet)
+                    .padding(horizontal = 18.dp, vertical = 11.dp),
+            ) { Text(message, style = Type.BodyStrong, textAlign = TextAlign.Center) }
         }
     }
 }

@@ -66,8 +66,18 @@ import org.json.JSONObject
 
 // ── Animation ──
 
-/** One animation preset: the keys it puts on a clip, as (property, at 0..1 of its run, value). */
-private data class Anim(val name: String, val category: String, val keys: (base: Base) -> List<Triple<String, Double, Double>>)
+/**
+ * One animation preset: the keys it puts on a clip, as (property, at 0..1 of its run, value).
+ * [name] is what a project stores, so it never changes; [label] is what the shelf shows.
+ * [ease] is the cubic-bezier every key is approached with.
+ */
+private data class Anim(
+    val name: String,
+    val category: String,
+    val label: String = name,
+    val ease: List<Double> = listOf(0.42, 0.0, 0.58, 1.0),
+    val keys: (base: Base) -> List<Triple<String, Double, Double>>,
+)
 
 /** The clip's resting values the keys lead to or from. */
 private data class Base(val scale: Double, val x: Double, val y: Double, val rotation: Double, val opacity: Double)
@@ -76,47 +86,108 @@ private data class Base(val scale: Double, val x: Double, val y: Double, val rot
 private fun run(property: String, vararg stops: Pair<Double, Double>) = stops.map { (at, v) -> Triple(property, at, v) }
 
 /** The same preset played backwards, an in turned into an out. */
-private fun backwards(name: String, of: Anim) = Anim(name, of.category) { b -> of.keys(b).map { (p, at, v) -> Triple(p, 1.0 - at, v) } }
+private fun backwards(name: String, of: Anim, label: String = name) =
+    Anim(name, of.category, label, of.ease) { b -> of.keys(b).map { (p, at, v) -> Triple(p, 1.0 - at, v) } }
 
 private val IN = listOf(
-    Anim("Fade in", "Basic") { b -> run("opacity", 0.0 to 0.0, 1.0 to b.opacity) },
-    Anim("Zoom in", "Basic") { b -> run("scale", 0.0 to b.scale * 0.6, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
-    Anim("Zoom out", "Basic") { b -> run("scale", 0.0 to b.scale * 1.5, 1.0 to b.scale) },
-    Anim("Rise", "Basic") { b -> run("offsetY", 0.0 to b.y + 0.3, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
-    Anim("Pop", "Basic") { b -> run("scale", 0.0 to b.scale * 0.3, 0.6 to b.scale * 1.12, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.3 to b.opacity) },
-    Anim("Slide right", "Slide") { b -> run("offsetX", 0.0 to b.x - 1.0, 1.0 to b.x) },
-    Anim("Slide left", "Slide") { b -> run("offsetX", 0.0 to b.x + 1.0, 1.0 to b.x) },
-    Anim("Slide up", "Slide") { b -> run("offsetY", 0.0 to b.y + 1.0, 1.0 to b.y) },
-    Anim("Slide down", "Slide") { b -> run("offsetY", 0.0 to b.y - 1.0, 1.0 to b.y) },
-    Anim("Swipe in", "Slide") { b -> run("offsetX", 0.0 to b.x - 1.0, 1.0 to b.x) + run("rotation", 0.0 to b.rotation - 20, 1.0 to b.rotation) },
-    Anim("Rotate", "Spin") { b -> run("rotation", 0.0 to b.rotation - 90, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
-    Anim("Spin in", "Spin") { b -> run("rotation", 0.0 to b.rotation - 360, 1.0 to b.rotation) + run("scale", 0.0 to b.scale * 0.2, 1.0 to b.scale) },
-    Anim("Twist", "Spin") { b -> run("rotation", 0.0 to b.rotation - 30, 1.0 to b.rotation) + run("scale", 0.0 to b.scale * 1.3, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
-    Anim("Bounce in", "Bounce") { b -> run("scale", 0.0 to 0.0, 0.5 to b.scale * 1.2, 0.7 to b.scale * 0.9, 0.85 to b.scale * 1.05, 1.0 to b.scale) },
-    Anim("Drop", "Bounce") { b -> run("offsetY", 0.0 to b.y - 1.0, 0.6 to b.y + 0.06, 0.8 to b.y - 0.03, 1.0 to b.y) },
-    Anim("Spring", "Bounce") { b -> run("offsetX", 0.0 to b.x - 1.0, 0.6 to b.x + 0.08, 0.8 to b.x - 0.04, 1.0 to b.x) },
-    Anim("Shake in", "Shake") { b ->
+    Anim("Fade in", "Dasar") { b -> run("opacity", 0.0 to 0.0, 1.0 to b.opacity) },
+    Anim("Zoom in", "Dasar") { b -> run("scale", 0.0 to b.scale * 0.6, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
+    Anim("Zoom out", "Dasar") { b -> run("scale", 0.0 to b.scale * 1.5, 1.0 to b.scale) },
+    Anim("Rise", "Dasar") { b -> run("offsetY", 0.0 to b.y + 0.3, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
+    Anim("Pop", "Dasar") { b -> run("scale", 0.0 to b.scale * 0.3, 0.6 to b.scale * 1.12, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.3 to b.opacity) },
+    Anim("Slide right", "Geser") { b -> run("offsetX", 0.0 to b.x - 1.0, 1.0 to b.x) },
+    Anim("Slide left", "Geser") { b -> run("offsetX", 0.0 to b.x + 1.0, 1.0 to b.x) },
+    Anim("Slide up", "Geser") { b -> run("offsetY", 0.0 to b.y + 1.0, 1.0 to b.y) },
+    Anim("Slide down", "Geser") { b -> run("offsetY", 0.0 to b.y - 1.0, 1.0 to b.y) },
+    Anim("Swipe in", "Geser") { b -> run("offsetX", 0.0 to b.x - 1.0, 1.0 to b.x) + run("rotation", 0.0 to b.rotation - 20, 1.0 to b.rotation) },
+    Anim("Rotate", "Putar") { b -> run("rotation", 0.0 to b.rotation - 90, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
+    Anim("Spin in", "Putar") { b -> run("rotation", 0.0 to b.rotation - 360, 1.0 to b.rotation) + run("scale", 0.0 to b.scale * 0.2, 1.0 to b.scale) },
+    Anim("Twist", "Putar") { b -> run("rotation", 0.0 to b.rotation - 30, 1.0 to b.rotation) + run("scale", 0.0 to b.scale * 1.3, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Bounce in", "Pantulan") { b -> run("scale", 0.0 to 0.0, 0.5 to b.scale * 1.2, 0.7 to b.scale * 0.9, 0.85 to b.scale * 1.05, 1.0 to b.scale) },
+    Anim("Drop", "Pantulan") { b -> run("offsetY", 0.0 to b.y - 1.0, 0.6 to b.y + 0.06, 0.8 to b.y - 0.03, 1.0 to b.y) },
+    Anim("Spring", "Pantulan") { b -> run("offsetX", 0.0 to b.x - 1.0, 0.6 to b.x + 0.08, 0.8 to b.x - 0.04, 1.0 to b.x) },
+    Anim("Shake in", "Goyang") { b ->
         (0..10).map { i -> Triple("offsetX", i / 10.0, b.x + (if (i % 2 == 0) 1 else -1) * 0.05 * (1.0 - i / 10.0)) } + run("opacity", 0.0 to 0.0, 0.3 to b.opacity)
     },
-    Anim("Rock in", "Shake") { b -> run("rotation", 0.0 to b.rotation - 15, 0.25 to b.rotation + 12, 0.5 to b.rotation - 8, 0.75 to b.rotation + 4, 1.0 to b.rotation) },
-    Anim("Fade up", "Basic") { b -> run("offsetY", 0.0 to b.y + 0.06, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 1.0 to b.opacity) },
-    Anim("Grow", "Basic") { b -> run("scale", 0.0 to b.scale * 0.85, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.7 to b.opacity) },
-    Anim("Shrink in", "Basic") { b -> run("scale", 0.0 to b.scale * 1.25, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.7 to b.opacity) },
-    Anim("Float in", "Basic") { b -> run("offsetY", 0.0 to b.y + 0.12, 0.7 to b.y - 0.01, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
-    Anim("Glide", "Slide") { b -> run("offsetX", 0.0 to b.x - 0.3, 1.0 to b.x) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
-    Anim("Slide in corner", "Slide") { b -> run("offsetX", 0.0 to b.x - 0.7, 1.0 to b.x) + run("offsetY", 0.0 to b.y + 0.7, 1.0 to b.y) },
-    Anim("Zoom spin", "Spin") { b -> run("scale", 0.0 to b.scale * 2.0, 1.0 to b.scale) + run("rotation", 0.0 to b.rotation + 90, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
-    Anim("Tumble", "Spin") { b -> run("rotation", 0.0 to b.rotation + 720, 1.0 to b.rotation) + run("scale", 0.0 to 0.0, 1.0 to b.scale) },
-    Anim("Swing in", "Spin") { b -> run("rotation", 0.0 to b.rotation - 45, 0.55 to b.rotation + 10, 0.8 to b.rotation - 4, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
-    Anim("Elastic", "Bounce") { b -> run("scale", 0.0 to 0.0, 0.35 to b.scale * 1.25, 0.55 to b.scale * 0.85, 0.75 to b.scale * 1.08, 0.9 to b.scale * 0.97, 1.0 to b.scale) },
-    Anim("Pop up", "Bounce") { b -> run("offsetY", 0.0 to b.y + 0.3, 0.6 to b.y - 0.04, 1.0 to b.y) + run("scale", 0.0 to b.scale * 0.6, 0.6 to b.scale * 1.05, 1.0 to b.scale) },
-    Anim("Wiggle in", "Shake") { b ->
+    Anim("Rock in", "Goyang") { b -> run("rotation", 0.0 to b.rotation - 15, 0.25 to b.rotation + 12, 0.5 to b.rotation - 8, 0.75 to b.rotation + 4, 1.0 to b.rotation) },
+    Anim("Fade up", "Dasar") { b -> run("offsetY", 0.0 to b.y + 0.06, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 1.0 to b.opacity) },
+    Anim("Grow", "Dasar") { b -> run("scale", 0.0 to b.scale * 0.85, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.7 to b.opacity) },
+    Anim("Shrink in", "Dasar") { b -> run("scale", 0.0 to b.scale * 1.25, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.7 to b.opacity) },
+    Anim("Float in", "Dasar") { b -> run("offsetY", 0.0 to b.y + 0.12, 0.7 to b.y - 0.01, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
+    Anim("Glide", "Geser") { b -> run("offsetX", 0.0 to b.x - 0.3, 1.0 to b.x) + run("opacity", 0.0 to 0.0, 0.6 to b.opacity) },
+    Anim("Slide in corner", "Geser") { b -> run("offsetX", 0.0 to b.x - 0.7, 1.0 to b.x) + run("offsetY", 0.0 to b.y + 0.7, 1.0 to b.y) },
+    Anim("Zoom spin", "Putar") { b -> run("scale", 0.0 to b.scale * 2.0, 1.0 to b.scale) + run("rotation", 0.0 to b.rotation + 90, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
+    Anim("Tumble", "Putar") { b -> run("rotation", 0.0 to b.rotation + 720, 1.0 to b.rotation) + run("scale", 0.0 to 0.0, 1.0 to b.scale) },
+    Anim("Swing in", "Putar") { b -> run("rotation", 0.0 to b.rotation - 45, 0.55 to b.rotation + 10, 0.8 to b.rotation - 4, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Elastic", "Pantulan") { b -> run("scale", 0.0 to 0.0, 0.35 to b.scale * 1.25, 0.55 to b.scale * 0.85, 0.75 to b.scale * 1.08, 0.9 to b.scale * 0.97, 1.0 to b.scale) },
+    Anim("Pop up", "Pantulan") { b -> run("offsetY", 0.0 to b.y + 0.3, 0.6 to b.y - 0.04, 1.0 to b.y) + run("scale", 0.0 to b.scale * 0.6, 0.6 to b.scale * 1.05, 1.0 to b.scale) },
+    Anim("Wiggle in", "Goyang") { b ->
         run("rotation", 0.0 to b.rotation - 10, 0.2 to b.rotation + 8, 0.4 to b.rotation - 6, 0.6 to b.rotation + 4, 0.8 to b.rotation - 2, 1.0 to b.rotation) +
             run("scale", 0.0 to b.scale * 0.8, 1.0 to b.scale)
     },
 )
 
-private fun inNamed(name: String) = IN.first { it.name == name }
+/** Typography presets in the Alight Motion manner: punchy scale, overshoot, settle. */
+private val TYPO_IN = listOf(
+    Anim("Text pop", "Tipografi", "Pop teks", ease = listOf(0.22, 1.8, 0.36, 1.0)) { b ->
+        run("scale", 0.0 to b.scale * 0.4, 0.55 to b.scale * 1.18, 0.8 to b.scale * 0.96, 1.0 to b.scale) +
+            run("opacity", 0.0 to 0.0, 0.25 to b.opacity)
+    },
+    Anim("Text punch", "Tipografi", "Hentak teks", ease = listOf(0.85, 0.0, 0.15, 1.0)) { b ->
+        run("scale", 0.0 to b.scale * 2.2, 0.45 to b.scale * 0.94, 0.7 to b.scale * 1.04, 1.0 to b.scale) +
+            run("opacity", 0.0 to 0.0, 0.2 to b.opacity)
+    },
+    Anim("Text rise pop", "Tipografi", "Naik pop", ease = listOf(0.34, 1.56, 0.64, 1.0)) { b ->
+        run("offsetY", 0.0 to b.y + 0.22, 0.6 to b.y - 0.015, 1.0 to b.y) +
+            run("scale", 0.0 to b.scale * 0.7, 0.6 to b.scale * 1.06, 1.0 to b.scale) +
+            run("opacity", 0.0 to 0.0, 0.35 to b.opacity)
+    },
+    Anim("Text swing pop", "Tipografi", "Ayun pop", ease = listOf(0.34, 1.4, 0.64, 1.0)) { b ->
+        run("rotation", 0.0 to b.rotation - 14, 0.5 to b.rotation + 6, 0.75 to b.rotation - 3, 1.0 to b.rotation) +
+            run("scale", 0.0 to b.scale * 0.5, 0.55 to b.scale * 1.1, 1.0 to b.scale) +
+            run("opacity", 0.0 to 0.0, 0.3 to b.opacity)
+    },
+    Anim("Text slide mask", "Tipografi", "Geser teks", ease = listOf(0.16, 1.0, 0.3, 1.0)) { b ->
+        run("offsetX", 0.0 to b.x - 0.45, 1.0 to b.x) +
+            run("opacity", 0.0 to 0.0, 0.45 to b.opacity)
+    },
+    Anim("Text drop bounce", "Tipografi", "Jatuh pantul", ease = listOf(0.5, -0.4, 0.5, 1.4)) { b ->
+        run("offsetY", 0.0 to b.y - 0.5, 0.55 to b.y + 0.03, 0.75 to b.y - 0.015, 1.0 to b.y) +
+            run("scale", 0.0 to b.scale, 0.55 to b.scale * 0.96, 0.75 to b.scale * 1.02, 1.0 to b.scale)
+    },
+)
+
+private fun inNamed(name: String) = (IN + TYPO_IN).first { it.name == name }
+
+/** What the shelf calls a preset, in Indonesian; the stored name stays as it was. */
+private val ANIM_LABELS = mapOf(
+    "Fade in" to "Pudar masuk", "Zoom in" to "Zoom masuk", "Zoom out" to "Zoom keluar",
+    "Rise" to "Naik", "Pop" to "Pop", "Slide right" to "Geser kanan", "Slide left" to "Geser kiri",
+    "Slide up" to "Geser naik", "Slide down" to "Geser turun", "Swipe in" to "Sapu masuk",
+    "Rotate" to "Putar", "Spin in" to "Putar masuk", "Twist" to "Pelintir",
+    "Bounce in" to "Pantulan masuk", "Drop" to "Jatuh", "Spring" to "Pegas",
+    "Shake in" to "Goyang masuk", "Rock in" to "Ayun masuk", "Fade up" to "Pudar naik",
+    "Grow" to "Membesar", "Shrink in" to "Mengecil masuk", "Float in" to "Melayang masuk",
+    "Glide" to "Meluncur", "Slide in corner" to "Geser sudut", "Zoom spin" to "Zoom putar",
+    "Tumble" to "Jungkir", "Swing in" to "Ayun putar", "Elastic" to "Elastis",
+    "Pop up" to "Pop naik", "Wiggle in" to "Goyang kecil",
+    "Fade out" to "Pudar keluar", "Sink" to "Tenggelam", "Pop out" to "Pop keluar",
+    "Swipe out" to "Sapu keluar", "Spin out" to "Putar keluar", "Twist out" to "Pelintir keluar",
+    "Bounce out" to "Pantulan keluar", "Fly up" to "Terbang naik", "Spring out" to "Pegas keluar",
+    "Shake out" to "Goyang keluar", "Rock out" to "Ayun keluar", "Fade down" to "Pudar turun",
+    "Shrink" to "Mengecil", "Grow out" to "Membesar keluar", "Float out" to "Melayang keluar",
+    "Glide out" to "Meluncur keluar", "Slide out corner" to "Geser sudut keluar",
+    "Zoom spin out" to "Zoom putar keluar", "Tumble out" to "Jungkir keluar",
+    "Swing out" to "Ayun keluar", "Elastic out" to "Elastis keluar", "Pop down" to "Pop turun",
+    "Wiggle out" to "Goyang kecil keluar",
+    "Drift" to "Hanyut", "Float" to "Melayang", "Pulse" to "Denyut", "Heartbeat" to "Detak",
+    "Swing" to "Ayun", "Wobble" to "Goyang", "Bounce" to "Pantulan", "Shake" to "Getar",
+    "Spin" to "Putar terus", "Sway" to "Bergoyang", "Tilt" to "Miring", "Orbit" to "Orbit",
+    "Zoom pulse" to "Denyut zoom", "Jump" to "Lompat", "Blink" to "Kedip", "Breathe" to "Bernapas",
+    "Typewriter" to "Mesin ketik", "Karaoke" to "Karaoke",
+)
+
+private fun Anim.displayLabel() = if (label != name) label else ANIM_LABELS[name] ?: name
 
 private val OUT = listOf(
     backwards("Fade out", inNamed("Fade in")),
@@ -152,34 +223,34 @@ private val OUT = listOf(
 )
 
 private val COMBO = listOf(
-    Anim("Drift", "Basic") { b -> run("scale", 0.0 to b.scale, 1.0 to b.scale * 1.15) },
-    Anim("Float", "Basic") { b -> run("offsetY", 0.0 to b.y, 0.25 to b.y - 0.03, 0.5 to b.y, 0.75 to b.y + 0.03, 1.0 to b.y) },
-    Anim("Pulse", "Basic") { b -> run("scale", 0.0 to b.scale, 0.25 to b.scale * 1.08, 0.5 to b.scale, 0.75 to b.scale * 1.08, 1.0 to b.scale) },
-    Anim("Heartbeat", "Basic") { b -> (0..8).map { i -> Triple("scale", i / 8.0, b.scale * if (i % 2 == 1) 1.12 else 1.0) } },
-    Anim("Swing", "Motion") { b -> run("rotation", 0.0 to b.rotation - 8, 0.25 to b.rotation + 8, 0.5 to b.rotation - 8, 0.75 to b.rotation + 8, 1.0 to b.rotation) },
-    Anim("Wobble", "Motion") { b ->
+    Anim("Drift", "Dasar") { b -> run("scale", 0.0 to b.scale, 1.0 to b.scale * 1.15) },
+    Anim("Float", "Dasar") { b -> run("offsetY", 0.0 to b.y, 0.25 to b.y - 0.03, 0.5 to b.y, 0.75 to b.y + 0.03, 1.0 to b.y) },
+    Anim("Pulse", "Dasar") { b -> run("scale", 0.0 to b.scale, 0.25 to b.scale * 1.08, 0.5 to b.scale, 0.75 to b.scale * 1.08, 1.0 to b.scale) },
+    Anim("Heartbeat", "Dasar") { b -> (0..8).map { i -> Triple("scale", i / 8.0, b.scale * if (i % 2 == 1) 1.12 else 1.0) } },
+    Anim("Swing", "Gerak") { b -> run("rotation", 0.0 to b.rotation - 8, 0.25 to b.rotation + 8, 0.5 to b.rotation - 8, 0.75 to b.rotation + 8, 1.0 to b.rotation) },
+    Anim("Wobble", "Gerak") { b ->
         run("rotation", 0.0 to b.rotation, 0.25 to b.rotation + 5, 0.5 to b.rotation - 5, 0.75 to b.rotation + 5, 1.0 to b.rotation) +
             run("scale", 0.0 to b.scale, 0.25 to b.scale * 1.04, 0.5 to b.scale, 0.75 to b.scale * 1.04, 1.0 to b.scale)
     },
-    Anim("Bounce", "Motion") { b -> (0..8).map { i -> Triple("offsetY", i / 8.0, b.y - if (i % 2 == 1) 0.06 else 0.0) } },
-    Anim("Shake", "Motion") { b -> (0..10).map { i -> Triple("offsetX", i / 10.0, b.x + if (i % 2 == 0) 0.0 else if (i % 4 == 1) 0.015 else -0.015) } },
-    Anim("Spin", "Motion") { b -> run("rotation", 0.0 to b.rotation, 1.0 to b.rotation + 360) },
-    Anim("Sway", "Motion") { b -> run("offsetX", 0.0 to b.x, 0.25 to b.x - 0.02, 0.5 to b.x, 0.75 to b.x + 0.02, 1.0 to b.x) },
-    Anim("Tilt", "Motion") { b -> run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 4, 0.5 to b.rotation, 0.75 to b.rotation + 4, 1.0 to b.rotation) },
-    Anim("Orbit", "Motion") { b ->
+    Anim("Pantulan", "Gerak") { b -> (0..8).map { i -> Triple("offsetY", i / 8.0, b.y - if (i % 2 == 1) 0.06 else 0.0) } },
+    Anim("Goyang", "Gerak") { b -> (0..10).map { i -> Triple("offsetX", i / 10.0, b.x + if (i % 2 == 0) 0.0 else if (i % 4 == 1) 0.015 else -0.015) } },
+    Anim("Putar", "Gerak") { b -> run("rotation", 0.0 to b.rotation, 1.0 to b.rotation + 360) },
+    Anim("Sway", "Gerak") { b -> run("offsetX", 0.0 to b.x, 0.25 to b.x - 0.02, 0.5 to b.x, 0.75 to b.x + 0.02, 1.0 to b.x) },
+    Anim("Tilt", "Gerak") { b -> run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 4, 0.5 to b.rotation, 0.75 to b.rotation + 4, 1.0 to b.rotation) },
+    Anim("Orbit", "Gerak") { b ->
         (0..8).map { i -> Triple("offsetX", i / 8.0, b.x + 0.02 * kotlin.math.cos(i / 8.0 * 2 * Math.PI)) } +
             (0..8).map { i -> Triple("offsetY", i / 8.0, b.y + 0.02 * kotlin.math.sin(i / 8.0 * 2 * Math.PI)) }
     },
-    Anim("Zoom pulse", "Basic") { b -> run("scale", 0.0 to b.scale, 0.5 to b.scale * 1.15, 1.0 to b.scale) },
-    Anim("Jump", "Motion") { b ->
+    Anim("Zoom pulse", "Dasar") { b -> run("scale", 0.0 to b.scale, 0.5 to b.scale * 1.15, 1.0 to b.scale) },
+    Anim("Jump", "Gerak") { b ->
         run("offsetY", 0.0 to b.y, 0.2 to b.y - 0.08, 0.4 to b.y, 0.5 to b.y, 0.7 to b.y - 0.08, 0.9 to b.y, 1.0 to b.y)
     },
 )
 
 /** A title's or sticker's loops: a motion that ends where it began, played round and round. */
 private val LOOP = COMBO.filter { it.name != "Drift" } + listOf(
-    Anim("Blink", "Basic") { b -> run("opacity", 0.0 to b.opacity, 0.5 to b.opacity * 0.2, 1.0 to b.opacity) },
-    Anim("Breathe", "Basic") { b -> run("scale", 0.0 to b.scale, 0.5 to b.scale * 0.92, 1.0 to b.scale) + run("opacity", 0.0 to b.opacity, 0.5 to b.opacity * 0.7, 1.0 to b.opacity) },
+    Anim("Blink", "Dasar") { b -> run("opacity", 0.0 to b.opacity, 0.5 to b.opacity * 0.2, 1.0 to b.opacity) },
+    Anim("Breathe", "Dasar") { b -> run("scale", 0.0 to b.scale, 0.5 to b.scale * 0.92, 1.0 to b.scale) + run("opacity", 0.0 to b.opacity, 0.5 to b.opacity * 0.7, 1.0 to b.opacity) },
 )
 
 /** The package that brings a title's words in one by one, or lights them one by one. */
@@ -187,8 +258,8 @@ private const val WORDS = "capcraft.word-reveal"
 
 /** A title's word by word ins: no keys of their own, the package on its chain does them. */
 private val WORD_INS = listOf(
-    Anim("Typewriter", "Words") { _ -> emptyList() },
-    Anim("Karaoke", "Words") { _ -> emptyList() },
+    Anim("Typewriter", "Kata") { _ -> emptyList() },
+    Anim("Karaoke", "Kata") { _ -> emptyList() },
 )
 private val WORD_NAMES = WORD_INS.map { it.name }.toSet()
 
@@ -210,11 +281,11 @@ private data class Chosen(val name: String, val seconds: Float)
 fun AnimationPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
     var tab by remember { mutableIntStateOf(0) }
-    val third = if (loops(vm, clip.id)) "Loop" else "Combo"
+    val third = if (loops(vm, clip.id)) "Loop" else "Kombo"
     // a search and the kept ones ahead of the tabs, as the reference's bar has them
     var query by remember { mutableStateOf<String?>(null) }
     var kept by remember { mutableStateOf(false) }
-    PanelFrame("Animations", vm, tall = true, titleOnTop = true, header = {
+    PanelFrame("Animasi", vm, tall = true, titleOnTop = true, header = {
         AnimHeader(third, tab, query, kept, onTab = { tab = it; kept = false }, onQuery = { query = it }, onKept = { kept = true })
     }) {
         AnimationChoices(vm, clip.id, fixedTab = tab, query = query.orEmpty(), kept = kept)
@@ -234,9 +305,9 @@ private fun AnimHeader(
 ) {
     if (query != null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
-            Box(Modifier.weight(1f)) { SearchField(query, { onQuery(it) }, "Search animations", autoFocus = true) }
+            Box(Modifier.weight(1f)) { SearchField(query, { query = it }, "Cari animasi", autoFocus = true) }
             Text(
-                "Cancel",
+                "Batal",
                 style = Type.Body.copy(color = Palette.DockText, fontSize = 14.sp),
                 modifier = Modifier.clickable { onQuery(null) }.padding(horizontal = 10.dp, vertical = 8.dp),
             )
@@ -247,12 +318,12 @@ private fun AnimHeader(
         Box(
             Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable { onQuery("") },
             contentAlignment = Alignment.Center,
-        ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Search animations") }
+        ) { Glyph(LucideIcons.Search, Palette.DockText, size = 16.dp, description = "Cari animasi") }
         Box(Modifier.padding(horizontal = 8.dp).size(1.dp, 16.dp).background(Color(0xFF444444)))
         Box(Modifier.size(32.dp).clickable(onClick = onKept), contentAlignment = Alignment.Center) {
-            Glyph(LucideIcons.Bookmark, if (kept) Palette.Text else Palette.TextSecondary, size = 18.dp, description = "Favorites")
+            Glyph(LucideIcons.Bookmark, if (kept) Palette.Text else Palette.TextSecondary, size = 18.dp, description = "Favorit")
         }
-        Tabs(listOf("In", "Out", third), if (kept) -1 else tab) { onTab(it) }
+        Tabs(listOf("Masuk", "Keluar", third), if (kept) -1 else tab) { onTab(it) }
     }
 }
 
@@ -313,7 +384,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
                 batch.put(
                     JSONObject().put("op", "setClipKey").put("clipId", clip.id).put("property", property)
                         .put("at", (from + at * span).coerceIn(0.0, 1.0)).put("value", value)
-                        .put("ease", JSONArray(listOf(0.42, 0.0, 0.58, 1.0))),
+                        .put("ease", JSONArray(anim.ease)),
                 )
             }
         }
@@ -334,7 +405,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
                 spanIn *= k
                 spanOut *= k
             }
-            inAnim?.let { c -> (IN + WORD_INS).firstOrNull { it.name == c.name } }?.let { lay(it, 0.0, spanIn.coerceAtLeast(0.01)) }
+            inAnim?.let { c -> (TYPO_IN + IN + WORD_INS).firstOrNull { it.name == c.name } }?.let { lay(it, 0.0, spanIn.coerceAtLeast(0.01)) }
             outAnim?.let { c -> OUT.firstOrNull { it.name == c.name } }?.let { lay(it, 1.0 - spanOut, spanOut.coerceAtLeast(0.01)) }
         }
 
@@ -393,11 +464,11 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
     val kept = if (fixedTab == null) ownKept else kept
     Column(Modifier.fillMaxSize()) {
         if (fixedTab == null) {
-            AnimHeader(if (looping) "Loop" else "Combo", own, ownQuery, ownKept, onTab = { own = it; ownKept = false }, onQuery = { ownQuery = it }, onKept = { ownKept = true })
+            AnimHeader(if (looping) "Loop" else "Kombo", own, ownQuery, ownKept, onTab = { own = it; ownKept = false }, onQuery = { ownQuery = it }, onKept = { ownKept = true })
         }
         // word by word only for a title: a sticker loops like one but has no words
-        val shelf = when (tab) { 0 -> if (clip.kind == "text") IN + WORD_INS else IN; 1 -> OUT; else -> if (looping) LOOP else COMBO }
-        val categories = remember(tab) { listOf("All") + shelf.map { it.category }.distinct() }
+        val shelf = when (tab) { 0 -> if (clip.kind == "text") TYPO_IN + IN + WORD_INS else TYPO_IN + IN; 1 -> OUT; else -> if (looping) LOOP else COMBO }
+        val categories = remember(tab) { listOf("Semua") + shelf.map { it.category }.distinct() }
         var category by remember(tab) { mutableIntStateOf(0) }
         // the clip's own panel sorts them into kinds; a title's tab shows them all, as the reference's
         if (query.isBlank() && !kept && fixedTab != null) Tabs(categories, category) { category = it }
@@ -409,27 +480,27 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
         // searched across the shelf, or the kept ones of it, or a category of it
         fun keyOf(a: Anim) = "$tab:${a.name}"
         val list = when {
-            query.isNotBlank() -> shelf.filter { it.name.contains(query.trim(), ignoreCase = true) }
+            query.isNotBlank() -> shelf.filter { it.name.contains(query.trim(), ignoreCase = true) || it.displayLabel().contains(query.trim(), ignoreCase = true) }
             kept -> shelf.filter { keyOf(it) in keptSet }
             category == 0 -> shelf
             else -> shelf.filter { it.category == categories[category] }
         }
         val none = if (query.isBlank() && !kept) 1 else 0
         if (kept && list.isEmpty()) {
-            Text("Press and hold one to keep it here", style = Type.Small, modifier = Modifier.padding(24.dp))
+            Text("Tekan lama salah satu untuk menyimpannya di sini", style = Type.Small, modifier = Modifier.padding(24.dp))
         }
         ChoiceGrid(list.size + none, Modifier.weight(1f)) { i ->
             if (i < none) {
-                GridTile("None", current == null, onClick = { choose(null) }) {
+                GridTile("Tanpa animasi", current == null, onClick = { choose(null) }) {
                     Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 26.dp)
                 }
             } else {
                 val a = list[i - none]
                 GridTile(
-                    a.name,
+                    a.displayLabel(),
                     current?.name == a.name,
                     onClick = { choose(a.name) },
-                    onLongClick = { vm.message = if (Favorites.toggle(context, "animation", keyOf(a))) "Added to favorites" else "Removed from favorites" },
+                    onLongClick = { vm.message = if (Favorites.toggle(context, "animation", keyOf(a))) "Ditambah ke favorit" else "Dihapus dari favorit" },
                 ) {
                     AnimGlyph(a, playing = true, picture = picture, modifier = Modifier.fillMaxSize())
                     if (keyOf(a) in keptSet) {
@@ -454,7 +525,7 @@ fun AnimationChoices(vm: EditorViewModel, clipId: String, fixedTab: Int? = null,
                     else -> comboAnim = next
                 }
                 apply()
-            }, title = if (loopTab) "Speed" else "Duration")
+            }, title = if (loopTab) "Kecepatan" else "Durasi")
         }
     }
 }
@@ -572,7 +643,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
     fun applyToAll() {
         val chosen = current
         vm.edit { setBackground(chosen?.toString() ?: "") }
-        vm.message = "Applied to all"
+        vm.message = "Diterapkan ke semua"
     }
     val kind = current?.optString("kind")
     // the clip's own frame for the blur tiles, softened more at each level
@@ -592,7 +663,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
         Row(Modifier.clickable(onClick = ::applyToAll).padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Glyph(LucideIcons.Layers, Palette.DockText, size = 18.dp)
             Spacer(Modifier.width(6.dp))
-            Text("Apply to all", style = Type.Body.copy(color = Palette.DockText))
+            Text("Terapkan ke semua", style = Type.Body.copy(color = Palette.DockText))
         }
     }) {
         Row(
@@ -605,7 +676,7 @@ fun BackgroundPanel(vm: EditorViewModel, tab: Int) {
                     Box(
                         Modifier.size(38.dp).clip(CircleShape).background(Color(0xFF3A3A3A)).clickable {
                             vm.pickColor = { rgb -> set(JSONObject().put("kind", "color").put("color", "#%06x".format(rgb and 0xFFFFFF))) }
-                            vm.message = "Tap the preview to pick a colour"
+                            vm.message = "Ketuk pratinjau untuk memilih warna"
                         },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(LucideIcons.Pipette, Palette.DockText, size = 18.dp) }
@@ -715,7 +786,7 @@ fun VoiceoverPanel(vm: EditorViewModel) {
             setAudioEncodingBitRate(128_000)
             setOutputFile(out.absolutePath)
         }
-        runCatching { r.prepare(); r.start() }.onFailure { r.release(); vm.message = "The microphone is not available."; return }
+        runCatching { r.prepare(); r.start() }.onFailure { r.release(); vm.message = "Mikrofon tidak tersedia."; return }
         recorder = r
         file = out
         startedAt = vm.playhead
@@ -726,7 +797,7 @@ fun VoiceoverPanel(vm: EditorViewModel) {
 
     DisposableEffect(Unit) { onDispose { stop() } }
 
-    PanelFrame("Record", vm, height = if (choosingVoice) 270.dp else 220.dp, titleOnTop = true) {
+    PanelFrame("Rekam", vm, height = if (choosingVoice) 270.dp else 220.dp, titleOnTop = true) {
         if (choosingVoice) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf<PackageInfo?>(null) + voices).forEach { p ->
@@ -769,7 +840,7 @@ fun VoiceoverPanel(vm: EditorViewModel) {
         var script by remember { mutableStateOf(vm.prompter) }
         io.github.artcraftandroid.capcraft.ui.common.ConfirmDialog(
             text = "Teleprompter",
-            confirm = "Done",
+            confirm = "Selesai",
             onDismiss = { writing = false },
             content = {
                 androidx.compose.foundation.text.BasicTextField(

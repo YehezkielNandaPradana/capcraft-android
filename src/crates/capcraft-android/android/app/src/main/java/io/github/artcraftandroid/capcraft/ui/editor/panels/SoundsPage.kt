@@ -256,7 +256,7 @@ fun SoundsPage(vm: EditorViewModel) {
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Close")
+                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Tutup")
             }
             Text(
                 "Sounds",

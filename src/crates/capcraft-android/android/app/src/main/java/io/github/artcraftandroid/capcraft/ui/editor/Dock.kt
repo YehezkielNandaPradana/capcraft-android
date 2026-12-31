@@ -56,6 +56,8 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.MediaKinds
 import io.github.artcraftandroid.capcraft.ui.common.MediaPick
+import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import io.github.artcraftandroid.capcraft.ui.editor.panels.collage
 
 /** One tool of the bottom bar. */
@@ -161,19 +163,21 @@ fun Dock(vm: EditorViewModel) {
     }
     val showBack = choosing || selected != null || level is DockLevel.Group
     val raised = choosing || selected != null || level is DockLevel.Group
-    Column(Modifier.fillMaxWidth().background(if (raised) Palette.DockSelected else Palette.Timeline)) {
-        if (!raised) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.DockSelected))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(EditorMetrics.DockHeight - if (raised) 0.dp else 1.dp),
+            Modifier.fillMaxWidth()
+                .glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), tint = Palette.Glass)
+                .height(EditorMetrics.DockHeight)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
                 Box(
                     Modifier
-                        .padding(start = 10.dp, end = 2.dp)
-                        .size(32.dp, 58.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Palette.DockBack)
+                        .padding(start = 6.dp, end = 2.dp)
+                        .size(40.dp, 52.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Palette.Accent.copy(alpha = 0.22f))
                         .clickable {
                             when {
                                 choosing -> vm.chosen = null
@@ -190,7 +194,7 @@ fun Dock(vm: EditorViewModel) {
                         if ((selected != null && !restingMain) || choosing) LucideIcons.ChevronsLeft else LucideIcons.ChevronLeft,
                         Palette.DockText,
                         size = 22.dp,
-                        description = "Back",
+                        description = "Kembali",
                     )
                 }
             }
@@ -222,20 +226,26 @@ fun Dock(vm: EditorViewModel) {
 @Composable
 private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 60.dp) {
     if (tool.divider) {
-        Box(Modifier.padding(horizontal = 6.dp).size(1.dp, 22.dp).background(Palette.DockBack))
+        Box(Modifier.padding(horizontal = 6.dp).size(0.5.dp, 26.dp).background(Palette.Divider))
         return
     }
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .clickable(enabled = tool.enabled, onClick = tool.action)
-            .padding(top = 13.dp),
+            .pressScale(interaction, 0.92f)
+            .clickable(interactionSource = interaction, indication = null, enabled = tool.enabled, onClick = tool.action)
+            .padding(top = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
-        Glyph(tool.icon, tint, size = 23.dp)
-        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier.size(38.dp).clip(RoundedCornerShape(percent = 50))
+                .background(if (tool.enabled) Palette.GlassSelected.copy(alpha = 0.55f) else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) { Glyph(tool.icon, tint, size = 21.dp) }
+        Spacer(Modifier.height(3.dp))
         Text(
             tool.label,
             style = Type.DockLabel.copy(color = tint, textAlign = TextAlign.Center),
@@ -368,6 +378,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
     val duplicate = Tool("duplicate", "Duplikat", LucideIcons.Copy) { vm.edit(select = { it.createdId.ifEmpty { null } }) { duplicate(clip.id) } }
     // the curve between keyframes needs two of them
     val graphs = Tool("graphs", "Grafik", LucideIcons.Spline, enabled = clip.keysUs.distinct().size >= 2) { vm.panel = Panel.Graphs }
+    val keyframes = Tool("keyframes", "Keyframe", LucideIcons.Diamond) { vm.panel = Panel.Keyframes }
     val layer = Tool("layer", "Lapisan", LucideIcons.Layers) { vm.panel = Panel.Layer }
     if (clip.kind == "image" && row == RowKind.TEXT) {
         // a sticker, in the reference's order: another sticker set apart, the clip's edits, then the rest
@@ -392,6 +403,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             layer,
             Tool("tracking", "Pelacakan", LucideIcons.Crosshair) { vm.panel = Panel.Tracking },
             // the curve between keyframes, once there are two
+            keyframes,
             graphs.takeIf { it.enabled },
         )
     }
@@ -490,6 +502,7 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
                 add(Tool("unlink", if (free) "Tautkan" else "Lepas tautan", if (free) LucideIcons.Link2 else LucideIcons.Unlink2) { vm.toggleUnlinked(clip) })
             }
             if (video) add(Tool("transcript", "Transkrip", LucideIcons.FileText) { vm.panel = Panel.Transcript })
+            add(keyframes)
             add(graphs)
         }
         // in the reference's order: a new recording set apart, the clip's edits, then its sound
@@ -545,6 +558,8 @@ private fun clipTools(vm: EditorViewModel, clip: ClipView, row: RowKind, pickers
             },
             layer,
             Tool("basic", "Dasar", LucideIcons.SlidersHorizontal) { vm.panel = Panel.Basic },
+            keyframes,
+            graphs.takeIf { it.enabled },
             // several titles and stickers at once, starting with this one
             Tool("multiselect", "Pilih banyak", LucideIcons.SquareCheckBig) {
                 vm.select(null)

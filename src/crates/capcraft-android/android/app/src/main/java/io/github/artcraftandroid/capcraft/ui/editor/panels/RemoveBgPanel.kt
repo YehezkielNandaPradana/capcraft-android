@@ -167,20 +167,20 @@ fun RemoveBgPanel(vm: EditorViewModel) {
             runCatching { s.removeBackground(clip.id, !wasOn, listener) }
                 .onFailure { e -> withContext(Dispatchers.Main) { vm.message = e.userMessage; vm.panel = null } }
         }
-        if (wasOn) vm.message = "Background restored"
+        if (wasOn) vm.message = "Latar dikembalikan"
     }
     fun stop() {
         vm.session?.let { s -> scope.launch(Threads.commands) { runCatching { s.cancelBackground() } } }
         vm.panel = null
     }
-    PanelFrame("Auto removal", vm, height = 150.dp, onDone = ::stop) {
+    PanelFrame("Hapus otomatis", vm, height = 150.dp, onDone = ::stop) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
             val p = progress
             if (p != null && !wasOn) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${p.first}  ${(p.second * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                     Text(
-                        "Cancel",
+                        "Batal",
                         style = Type.Small.copy(color = Palette.Text),
                         modifier = Modifier.clickable(onClick = ::stop).padding(8.dp),
                     )

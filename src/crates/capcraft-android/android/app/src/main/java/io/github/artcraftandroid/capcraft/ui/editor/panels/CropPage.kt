@@ -179,7 +179,7 @@ fun CropPanel(vm: EditorViewModel) {
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable { vm.panel = null }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Cancel")
+                Glyph(LucideIcons.X, Color.White, size = 24.dp, description = "Batal")
             }
             Text(
                 "Resize",
@@ -188,7 +188,7 @@ fun CropPanel(vm: EditorViewModel) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Box(Modifier.size(44.dp).clickable(onClick = ::apply), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Check, Color.White, size = 26.dp, description = "Done")
+                Glyph(LucideIcons.Check, Color.White, size = 26.dp, description = "Selesai")
             }
         }
         // the picture and the frame

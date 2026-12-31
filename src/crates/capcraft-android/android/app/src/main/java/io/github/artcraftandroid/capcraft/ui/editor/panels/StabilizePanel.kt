@@ -93,7 +93,7 @@ fun StabilizePanel(vm: EditorViewModel) {
         }
     }
 
-    PanelFrame("Stabilize", vm, height = if (progress != null) 200.dp else 162.dp) {
+    PanelFrame("Stabilkan", vm, height = if (progress != null) 200.dp else 162.dp) {
         Spacer(Modifier.height(22.dp))
         StopSlider(level, LEVELS.size, enabled = progress == null, onChoose = ::choose)
         Spacer(Modifier.height(10.dp))
@@ -117,7 +117,7 @@ fun StabilizePanel(vm: EditorViewModel) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Steadying… ${(p * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                 Text(
-                    "Cancel",
+                    "Batal",
                     style = Type.Small.copy(color = Palette.Text),
                     modifier = Modifier.clickable { runCatching { cancelStabilize() } }.padding(8.dp),
                 )

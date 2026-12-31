@@ -303,7 +303,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
             }
             working = false
             if (base == null) {
-                vm.message = "Could not read the picture"
+                vm.message = "Gambar tidak bisa dibaca"
                 return@launch
             }
             // whichever one-tap tool was on gives way
@@ -329,7 +329,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
 
     fun tap(key: String) {
         if (!visual) {
-            vm.message = "Choose a video or photo first"
+            vm.message = "Pilih video atau foto dulu"
             return
         }
         when (key) {
@@ -346,10 +346,10 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
                 val s = vm.session
                 when {
                     c == null || s == null -> {}
-                    c.kind != "video" -> vm.message = "Optical flow is for videos"
+                    c.kind != "video" -> vm.message = "Optical flow untuk video"
                     smoothing != null -> {}
                     smoothed && which != "flow" -> {}
-                    !smoothed && c.speed > 0.95 -> vm.message = "Slow the clip down first"
+                    !smoothed && c.speed > 0.95 -> vm.message = "Perlambat klipnya dulu"
                     else -> {
                         val on = !smoothed
                         if (on) smoothing = 0f
@@ -362,13 +362,13 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
                 }
                 which = "flow"
             }
-            "stabilize" -> if (clip?.kind == "video") vm.panel = Panel.Stabilize else vm.message = "Stabilize is for videos"
+            "stabilize" -> if (clip?.kind == "video") vm.panel = Panel.Stabilize else vm.message = "Stabilkan untuk video"
             "flicker" -> {
                 val c = clip
                 val s = vm.session
                 when {
                     c == null || s == null -> {}
-                    c.kind != "video" -> vm.message = "Remove flickers is for videos"
+                    c.kind != "video" -> vm.message = "Hapus flicker untuk video"
                     evening != null -> {}
                     // a second tap on the chosen tool puts the original back
                     deflickered && which != "flicker" -> {}
@@ -454,7 +454,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
         smoothing != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Smoothing the motion… ${((smoothing ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
-                "Cancel",
+                "Batal",
                 style = Type.Small.copy(color = Palette.Text),
                 modifier = Modifier.clickable { runCatching { io.github.artcraftandroid.capcraft.core.cancelSmoothSlowMotion() } }.padding(8.dp),
             )
@@ -462,7 +462,7 @@ internal fun ColumnScope.QualityContent(vm: EditorViewModel) {
         evening != null -> Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Removing flickers… ${((evening ?: 0f) * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
             Text(
-                "Cancel",
+                "Batal",
                 style = Type.Small.copy(color = Palette.Text),
                 modifier = Modifier.clickable { runCatching { io.github.artcraftandroid.capcraft.core.cancelDeflicker() } }.padding(8.dp),
             )

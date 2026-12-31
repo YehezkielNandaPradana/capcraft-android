@@ -67,6 +67,7 @@ import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.Toast
+import io.github.artcraftandroid.capcraft.ui.common.glass
 import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelHost
 import io.github.artcraftandroid.capcraft.ui.export.ExportScreen
 import kotlinx.coroutines.Job
@@ -123,7 +124,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
 
     fun export() {
         vm.stop()
-        if ((vm.timeline?.durationUs ?: 0L) <= 0L) vm.message = "Add media first" else exporting = true
+        if ((vm.timeline?.durationUs ?: 0L) <= 0L) vm.message = "Tambah media dulu" else exporting = true
     }
 
     BackHandler {
@@ -177,7 +178,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().background(Palette.Timeline).navigationBarsPadding()) { Dock(vm) }
+            Box(Modifier.fillMaxWidth().background(Palette.Black).navigationBarsPadding()) { Dock(vm) }
         }
         PanelHost(vm)
         if (vm.recording && vm.prompter.isNotBlank()) Teleprompter(vm.prompter)
@@ -207,23 +208,33 @@ private fun TopBar(vm: EditorViewModel, onClose: () -> Unit, onExport: () -> Uni
         Modifier.fillMaxWidth().height(EditorMetrics.TopBarHeight).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.padding(start = 6.dp).size(44.dp, 50.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-            Glyph(LucideIcons.X, Palette.DockText, size = 26.dp, description = "Close")
+        Box(
+            Modifier.padding(start = 10.dp).size(40.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
+                .clickable(onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(LucideIcons.X, Palette.DockText, size = 22.dp, description = "Tutup")
         }
+        Spacer(Modifier.width(8.dp))
         // finding a tool by its name, beside the close button as the reference has it
-        Box(Modifier.size(44.dp, 50.dp).clickable { vm.stop(); vm.toolSearch = true }, contentAlignment = Alignment.Center) {
-            Glyph(LucideIcons.Search, Palette.DockText, size = 24.dp, description = "Find a tool")
+        Box(
+            Modifier.size(40.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
+                .clickable { vm.stop(); vm.toolSearch = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(LucideIcons.Search, Palette.DockText, size = 20.dp, description = "Cari alat")
         }
         Spacer(Modifier.weight(1f))
         val t = vm.timeline
         val short = t?.let { min(it.width.toInt(), it.height.toInt()) } ?: 1080
         Row(
             Modifier
-                .height(32.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Palette.Chip)
+                .height(36.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
                 .clickable { vm.panel = null; vm.exportSheet = true }
-                .padding(start = 12.dp, end = 8.dp),
+                .padding(start = 14.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -235,14 +246,13 @@ private fun TopBar(vm: EditorViewModel, onClose: () -> Unit, onExport: () -> Uni
         Spacer(Modifier.width(9.dp))
         Box(
             Modifier
-                .height(32.dp)
-                .width(65.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Palette.Accent)
-                .clickable(onClick = onExport),
+                .height(36.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 8.dp)
+                .clickable(onClick = onExport)
+                .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Export", style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+            Text("Ekspor", style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
         }
         Spacer(Modifier.width(16.dp))
     }
@@ -272,14 +282,26 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val boxH = with(density) { maxHeight.toPx() }
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
-        // the frame the engine draws: the shown size, at most 1080 on its short side
-        val cap = min(1f, 1080f / min(shownW, shownH).coerceAtLeast(1f))
+        // The frame the engine draws. Paused it is the shown size (at most 1080 on its
+        // short side) so it stays sharp; playing it is capped by the preview quality,
+        // because a mid-range phone composites and copies every frame the CPU way.
+        val shortCap = if (!vm.playing) {
+            1080f
+        } else {
+            when (vm.previewQuality) {
+                1 -> 360f
+                3 -> 1080f
+                else -> 540f
+            }
+        }
+        val cap = min(1f, shortCap / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val image = rememberFrames(vm, frameW, frameH)
         Box(
             Modifier
                 .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
+                .clip(RoundedCornerShape(12.dp))
                 .background(Color.Black),
         ) {
             image?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
@@ -298,9 +320,10 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
             } else if (!vm.fullscreen) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
             }
+            if (vm.guides != 0) SafeGuides(vm.guides, Modifier.fillMaxSize())
         }
         if (t.rows.all { it.clips.isEmpty() }) {
-            Text("Add media to start editing", style = Type.Small)
+            Text("Tambah media untuk mulai mengedit", style = Type.Small)
         }
     }
 }
@@ -361,12 +384,31 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
             val den = (vm.timeline?.fpsDen ?: 1L).coerceAtLeast(1L)
             fun frameAt(us: Long) = us * num / (den * 1_000_000L)
             fun timeOf(frame: Long) = (4 * frame + 1) * den * 1_000_000L / (4 * num)
+            // Adaptive preview resolution: when a frame takes longer than its slot,
+            // the next ones are made smaller (the picture stretches to the same box)
+            // instead of the preview stuttering; it grows back when frames are cheap.
+            // Only in Otomatis; a quality the user picked is kept as picked.
+            var scale = 1f
+            var costMs = 0f
             suspend fun make(frame: Long): Bitmap? {
+                val w = ((width * scale).roundToInt() / 2 * 2).coerceAtLeast(2)
+                val h = ((height * scale).roundToInt() / 2 * 2).coerceAtLeast(2)
+                val started = System.nanoTime()
                 val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING) }.getOrNull()
+                    runCatching { s.frame(timeOf(frame), w.toUInt(), h.toUInt(), Motion.PLAYING) }.getOrNull()
                 } ?: return null
                 val b = pic.intoBitmap(buffers.take()) ?: return null
                 buffers.put(b)
+                if (vm.previewQuality == 0) {
+                    val took = (System.nanoTime() - started) / 1e6f
+                    costMs = if (costMs == 0f) took else costMs * 0.8f + took * 0.2f
+                    val budget = 1000f * den / num.coerceAtLeast(1L)
+                    scale = when {
+                        costMs > budget * 0.95f && scale > 0.5f -> (scale * 0.75f).coerceAtLeast(0.5f)
+                        costMs < budget * 0.45f && scale < 1f -> (scale * 1.25f).coerceAtMost(1f)
+                        else -> scale
+                    }
+                }
                 return b
             }
             var shown = -1L
@@ -436,6 +478,67 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
     return image
 }
 
+
+/**
+ * Safe-area guides for short-video apps, drawn over the preview only (never
+ * exported): where the app's own buttons and captions will sit, so titles
+ * are not put under them. Zones are fractions of the frame, the usual
+ * 9:16 layouts; on other shapes they still mark the same edges.
+ */
+@Composable
+private fun SafeGuides(kind: Int, modifier: Modifier) {
+    val label = listOf("", "TikTok", "Reels", "Shorts")[kind]
+    // top bar, right action rail, bottom caption block, as (left, top, right, bottom) fractions
+    val zones = when (kind) {
+        1 -> listOf(
+            floatArrayOf(0f, 0f, 1f, 0.10f),
+            floatArrayOf(0.86f, 0.42f, 1f, 0.82f),
+            floatArrayOf(0f, 0.80f, 0.82f, 1f),
+        )
+        2 -> listOf(
+            floatArrayOf(0f, 0f, 1f, 0.09f),
+            floatArrayOf(0.87f, 0.45f, 1f, 0.84f),
+            floatArrayOf(0f, 0.82f, 0.84f, 1f),
+        )
+        else -> listOf(
+            floatArrayOf(0f, 0f, 1f, 0.08f),
+            floatArrayOf(0.87f, 0.48f, 1f, 0.86f),
+            floatArrayOf(0f, 0.84f, 0.84f, 1f),
+        )
+    }
+    Box(modifier) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx())
+            zones.forEach { z ->
+                drawRect(
+                    Color(0x26FF453A),
+                    Offset(z[0] * size.width, z[1] * size.height),
+                    androidx.compose.ui.geometry.Size((z[2] - z[0]) * size.width, (z[3] - z[1]) * size.height),
+                )
+                drawRect(
+                    Color(0x99FF453A),
+                    Offset(z[0] * size.width, z[1] * size.height),
+                    androidx.compose.ui.geometry.Size((z[2] - z[0]) * size.width, (z[3] - z[1]) * size.height),
+                    style = stroke,
+                )
+            }
+            // the middle thirds, where a title reads best
+            drawLine(Color(0x40FFFFFF), Offset(size.width / 3f, 0f), Offset(size.width / 3f, size.height), 0.8.dp.toPx())
+            drawLine(Color(0x40FFFFFF), Offset(size.width * 2f / 3f, 0f), Offset(size.width * 2f / 3f, size.height), 0.8.dp.toPx())
+        }
+        Text(
+            "Area aman $label",
+            style = Type.Caption.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(Color(0x99000000))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
 @Composable
 private fun PlayBar(vm: EditorViewModel) {
     val t = vm.timeline
@@ -444,12 +547,42 @@ private fun PlayBar(vm: EditorViewModel) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Expand, Palette.DockText, size = 24.dp, description = "Full screen")
+            Box(Modifier.size(38.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
+                Glyph(LucideIcons.Expand, Palette.DockText, size = 22.dp, description = "Layar penuh")
             }
+            Box(Modifier.size(38.dp).clickable { vm.cycleGuides() }, contentAlignment = Alignment.Center) {
+                Glyph(
+                    LucideIcons.SquareDashed,
+                    if (vm.guides != 0) Palette.AccentOnDark else Palette.DockText,
+                    size = 21.dp,
+                    description = "Panduan area aman",
+                )
+            }
+            Box(Modifier.size(38.dp).clickable { vm.toggleSnap() }, contentAlignment = Alignment.Center) {
+                Glyph(
+                    LucideIcons.Magnet,
+                    if (vm.snapOn) Palette.AccentOnDark else Palette.TextTertiary,
+                    size = 21.dp,
+                    description = "Magnet timeline",
+                )
+            }
+            Text(
+                listOf("Otomatis", "360p", "540p", "Penuh")[vm.previewQuality],
+                style = Type.Caption.copy(color = Palette.DockText, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Palette.GlassCard)
+                    .clickable { vm.cyclePreviewQuality() }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
         }
-        Box(Modifier.size(44.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
-            Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.DockText, size = 28.dp, description = if (vm.playing) "Pause" else "Play")
+        Box(
+            Modifier.size(44.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 8.dp)
+                .clickable { vm.togglePlay() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.Text, size = 24.dp, description = if (vm.playing) "Jeda" else "Putar")
         }
         Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             val canUndo = t?.canUndo == true
@@ -472,15 +605,15 @@ private fun PlayBar(vm: EditorViewModel) {
                         if (onKey) LucideIcons.DiamondMinus else LucideIcons.DiamondPlus,
                         if (!inside) Palette.Disabled else if (onKey) Palette.Accent else Palette.DockText,
                         size = 24.dp,
-                        description = if (onKey) "Remove keyframe" else "Add keyframe",
+                        description = if (onKey) "Hapus keyframe" else "Tambah keyframe",
                     )
                 }
             }
             Box(Modifier.size(36.dp).clickable(enabled = canUndo) { vm.stop(); vm.step(back = true) }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Undo2, if (canUndo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Undo")
+                Glyph(LucideIcons.Undo2, if (canUndo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Urungkan")
             }
             Box(Modifier.size(36.dp).clickable(enabled = canRedo) { vm.stop(); vm.step(back = false) }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Redo2, if (canRedo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Redo")
+                Glyph(LucideIcons.Redo2, if (canRedo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Ulangi")
             }
         }
     }
@@ -531,7 +664,7 @@ private fun FullscreenPreview(vm: EditorViewModel) {
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { Scrubber(vm) }
             Text(clock(vm.timeline?.durationUs ?: 0), style = Type.Small)
             Box(Modifier.size(40.dp).clickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Minimize, Palette.Text, size = 20.dp, description = "Exit full screen")
+                Glyph(LucideIcons.Minimize, Palette.Text, size = 20.dp, description = "Keluar layar penuh")
             }
         }
     }
@@ -576,7 +709,7 @@ private fun Busy(label: String) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Panel).padding(24.dp),
+            Modifier.glass(RoundedCornerShape(28.dp), tint = Palette.GlassSheet).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
@@ -619,7 +752,7 @@ private fun Teleprompter(script: String) {
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = EditorMetrics.TopBarHeight + 8.dp, start = 16.dp, end = 16.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000))
+            Modifier.fillMaxWidth().height(180.dp).glass(RoundedCornerShape(24.dp), tint = Color(0xCC1C1C1E))
                 .verticalScroll(scroll, enabled = false).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(script, style = Type.Title.copy(fontSize = 22.sp, lineHeight = 30.sp, color = Color.White))

@@ -225,7 +225,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
             val t = vm.timeline
             val aspect = if (t != null && t.height > 0u) t.width.toFloat() / t.height.toFloat() else 9f / 16f
             Box(
-                Modifier.height(300.dp).aspectRatio(aspect.coerceIn(0.4f, 2.2f)).clip(RoundedCornerShape(10.dp)).background(Color.Black),
+                Modifier.height(300.dp).aspectRatio(aspect.coerceIn(0.4f, 2.2f)).clip(RoundedCornerShape(20.dp)).background(Color.Black),
                 contentAlignment = Alignment.Center,
             ) {
                 val st = stage
@@ -290,7 +290,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
                     Text(st.message, style = Type.Small.copy(textAlign = TextAlign.Center), modifier = Modifier.padding(horizontal = 32.dp))
                     Spacer(Modifier.height(20.dp))
                     Box(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.Accent).clickable {
+                        Modifier.clip(RoundedCornerShape(percent = 50)).background(Palette.Accent).clickable {
                             progress = 0f
                             stage = Stage.Running(0f)
                             attempt++
@@ -301,7 +301,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
         }
         if (stage is Stage.Done) {
             Box(
-                Modifier.padding(16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF)).clickable(onClick = onHome),
+                Modifier.padding(16.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(percent = 50)).background(Palette.GlassCard).clickable(onClick = onHome),
                 contentAlignment = Alignment.Center,
             ) { Text("Proyek baru", style = Type.BodyStrong) }
         }
@@ -312,7 +312,7 @@ fun ExportScreen(vm: EditorViewModel, onClose: () -> Unit, onHome: () -> Unit) {
 @Composable
 private fun ShareTarget(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(percent = 50)).background(Palette.GlassCard), contentAlignment = Alignment.Center) {
             Glyph(icon, Palette.Text, size = 22.dp)
         }
         Spacer(Modifier.height(6.dp))

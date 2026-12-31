@@ -56,7 +56,7 @@ private fun SheetHead(title: String, onReset: () -> Unit, onClose: () -> Unit) {
         }
         Text(title, style = Type.Body.copy(color = Palette.Text), modifier = Modifier.align(Alignment.Center))
         Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-            Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 20.dp, description = "Close")
+            Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 20.dp, description = "Tutup")
         }
     }
 }

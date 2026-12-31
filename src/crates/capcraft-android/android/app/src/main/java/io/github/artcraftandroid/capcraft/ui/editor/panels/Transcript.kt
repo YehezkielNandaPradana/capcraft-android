@@ -93,7 +93,7 @@ fun TranscriptPanel(vm: EditorViewModel) {
                 scope.launch(Dispatchers.Main) {
                     job = null
                     vm.transcript = lines
-                    if (lines.isEmpty()) vm.message = "No speech was found"
+                    if (lines.isEmpty()) vm.message = "Tidak ada suara bicara ditemukan"
                 }
             }
 
@@ -160,7 +160,7 @@ fun TranscriptPanel(vm: EditorViewModel) {
         }
     }
 
-    PanelFrame("Transcript", vm, tall = true, titleOnTop = true, left = {
+    PanelFrame("Transkrip", vm, tall = true, titleOnTop = true, left = {
         if (lines != null && job == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

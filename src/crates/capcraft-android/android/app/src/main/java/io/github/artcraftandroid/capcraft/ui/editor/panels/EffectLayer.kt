@@ -57,7 +57,7 @@ fun EffectObjectPanel(vm: EditorViewModel) {
         if (every != all) vm.edit(select = { clip.id }) { setReach(clip.id, every) }
     }
 
-    PanelFrame("Object", vm, height = 200.dp) {
+    PanelFrame("Objek", vm, height = 200.dp) {
         Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             ChoiceTile("All videos", selected = all, onClick = { choose(true) }) {
                 Glyph(LucideIcons.Database, Palette.Text, size = 24.dp)

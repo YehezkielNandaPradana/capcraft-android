@@ -172,12 +172,12 @@ fun MaskPanel(vm: EditorViewModel) {
         if (!has("x")) centred(pictureAspect(vm))
         put("shape", id)
     }
-    PanelFrame("Mask", vm, height = 168.dp, left = {
+    PanelFrame("Masker", vm, height = 168.dp, left = {
         val tint = if (inverted) Palette.Accent else Palette.DockText
         Row(
             Modifier
                 .clickable {
-                    if (params == null) vm.message = "Choose a shape first" else setMask(vm, clip.id, null) { put("invert", if (inverted) 0 else 1) }
+                    if (params == null) vm.message = "Pilih bentuk dulu" else setMask(vm, clip.id, null) { put("invert", if (inverted) 0 else 1) }
                 }
                 .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -191,7 +191,7 @@ fun MaskPanel(vm: EditorViewModel) {
             Modifier.fillMaxWidth().weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MaskTile("None", shape < 0, adjust = false, onClick = { setMask(vm, clip.id, null, null) }) {
+            MaskTile("Tanpa", shape < 0, adjust = false, onClick = { setMask(vm, clip.id, null, null) }) {
                 Glyph(LucideIcons.Ban, Palette.DockText, size = 24.dp)
             }
             SHAPES.forEach { s ->
@@ -349,7 +349,7 @@ private fun MaskAdjust(vm: EditorViewModel, clipId: String, shape: Int, params: 
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 22.dp, description = "Close")
+                Glyph(LucideIcons.CircleChevronDown, Palette.DockText, size = 22.dp, description = "Tutup")
             }
         }
         Column(Modifier.fillMaxWidth().height(110.dp), verticalArrangement = Arrangement.Center) {

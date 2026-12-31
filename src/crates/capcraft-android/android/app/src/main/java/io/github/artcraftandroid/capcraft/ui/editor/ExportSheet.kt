@@ -39,6 +39,7 @@ import io.github.artcraftandroid.capcraft.ui.Glyph
 import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
+import io.github.artcraftandroid.capcraft.ui.common.glass
 import io.github.artcraftandroid.capcraft.ui.editor.panels.Tabs
 import kotlin.math.abs
 import kotlin.math.exp
@@ -52,6 +53,16 @@ private val RESOLUTION_LABELS = listOf("480p", "720p", "1080p", "2k", "4k")
 private val FRAME_RATES = listOf(24, 25, 30, 50, 60)
 /** The bitrate stops, megabits a second. */
 private val MBPS = listOf(5, 10, 20, 50, 100)
+/** Export presets: what each platform takes well, and the two ends of the size scale. */
+private class ExportPreset(val label: String, val resolution: Int, val fps: Int, val mbps: Int?)
+
+private val EXPORT_PRESETS = listOf(
+    ExportPreset("TikTok/Reels", 1080, 30, 10),
+    ExportPreset("YouTube", 1080, 60, 20),
+    ExportPreset("Hemat", 720, 30, 5),
+    ExportPreset("Maksimal", 2160, 60, null),
+)
+
 private val GIF_SIZES = listOf(240, 320, 480)
 private val GIF_RATES = listOf(8, 10, 15)
 
@@ -75,24 +86,25 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
     val t = vm.timeline ?: return
     BackHandler { vm.exportSheet = false }
     Box(
-        Modifier.fillMaxSize().background(Color(0xAA000000))
+        Modifier.fillMaxSize().background(Palette.Scrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { vm.exportSheet = false },
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Palette.Timeline)
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp)
+                .glass(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp), tint = Palette.GlassSheet)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .statusBarsPadding()
                 .padding(bottom = 16.dp),
         ) {
             Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    Tabs(if (vm.photoTab) listOf("Video", "GIF", "Photo") else listOf("Video", "GIF"), if (vm.exportPhoto) 2 else if (vm.exportGif) 1 else 0) {
+                    Tabs(if (vm.photoTab) listOf("Video", "GIF", "Foto") else listOf("Video", "GIF"), if (vm.exportPhoto) 2 else if (vm.exportGif) 1 else 0) {
                         vm.exportGif = it == 1
                         vm.exportPhoto = it == 2
                     }
                 }
                 Row(
-                    Modifier.height(32.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Chip)
+                    Modifier.height(36.dp).glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
                         .clickable { vm.exportSheet = false }.padding(start = 12.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -105,7 +117,8 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 }
                 Spacer(Modifier.width(9.dp))
                 Box(
-                    Modifier.height(32.dp).width(65.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent)
+                    Modifier.height(36.dp).glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 8.dp)
+                        .padding(horizontal = 18.dp)
                         .clickable { vm.exportSheet = false; onExport() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -129,6 +142,37 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
                 return@Column
+            }
+            // One-tap export presets: resolution, frame rate and bitrate together.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                EXPORT_PRESETS.forEach { preset ->
+                    val on = exportResolutionOf(vm) == preset.resolution &&
+                        vm.exportFps == preset.fps && vm.exportMbps == preset.mbps
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
+                            .background(if (on) Palette.Accent else Palette.GlassCard)
+                            .clickable {
+                                vm.exportResolution = preset.resolution
+                                vm.exportFps = preset.fps
+                                vm.exportMbps = preset.mbps
+                            }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            preset.label,
+                            style = Type.Body.copy(
+                                fontSize = 13.sp,
+                                color = if (on) Palette.OnAccent else Palette.Text,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
             val res = exportResolutionOf(vm)
             val r = RESOLUTIONS.indexOf(res).coerceAtLeast(0)
@@ -178,7 +222,7 @@ private val RESOLUTION_HINTS = listOf(
 
 @Composable
 private fun Divider() {
-    Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth().height(1.dp).background(Color(0xFF2E2E2E)))
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth().height(0.5.dp).background(Palette.Divider))
 }
 
 /** Where [mbps] sits on the bitrate slider: between its stops, on a log scale. */
@@ -223,12 +267,12 @@ private fun SettingSlider(title: String, hint: String, labels: List<String>, pos
             ) {
                 val y = size.height / 2
                 val x = size.width * (position / last)
-                drawLine(Color(0xFF4A4A4A), Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(Palette.CardPressed, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
                 for (i in 1 until labels.size - 1) {
                     val tx = size.width * i / last
                     drawLine(if (tx <= x) Palette.Accent else Color(0xFF5A5A5A), Offset(tx, y - 5.dp.toPx()), Offset(tx, y + 5.dp.toPx()), 2.dp.toPx())
                 }
-                drawLine(Palette.Accent, Offset(0f, y), Offset(x, y), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(Palette.Accent, Offset(0f, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
                 drawCircle(Color.White, 11.dp.toPx(), Offset(x.coerceIn(11.dp.toPx(), size.width - 11.dp.toPx()), y))
             }
         }

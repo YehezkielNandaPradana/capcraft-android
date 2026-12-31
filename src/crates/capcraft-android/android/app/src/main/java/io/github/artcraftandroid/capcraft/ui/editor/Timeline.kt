@@ -397,7 +397,7 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
                             var shown = trimDelta
                             if (clip != null) {
                                 val origin = if (head) clip.startUs else clip.startUs + clip.durationUs
-                                val target = snapTarget(origin + trimDelta, snapTargets(currentRows.value, id, vm.playhead) + vm.allBeatTimes(), threshold)
+                                val target = if (vm.snapOn) snapTarget(origin + trimDelta, snapTargets(currentRows.value, id, vm.playhead) + vm.allBeatTimes(), threshold) else null
                                 if (target != null) shown = (target - origin).coerceIn(trimRange(clip, head))
                                 if (target != snapped && target != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 snapped = target
@@ -506,8 +506,12 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
                                             val start = clip.startUs + (raw / pxPerUs).toLong()
                                             val end = start + clip.durationUs
                                             val targets = snapTargets(currentRows.value, clip.id, vm.playhead) + vm.allBeatTimes()
-                                            val shift = snapTarget(start, targets, threshold)?.let { it - start }
-                                                ?: snapTarget(end, targets, threshold)?.let { it - end }
+                                            val shift = if (!vm.snapOn) {
+                                                null
+                                            } else {
+                                                snapTarget(start, targets, threshold)?.let { it - start }
+                                                    ?: snapTarget(end, targets, threshold)?.let { it - end }
+                                            }
                                             if (shift != null) shownDx = raw + shift * pxPerUs
                                             val now = shift?.let { start + it }
                                             if (now != snapped && now != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

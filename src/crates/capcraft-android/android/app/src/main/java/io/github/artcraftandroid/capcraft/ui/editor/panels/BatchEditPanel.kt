@@ -87,7 +87,7 @@ fun BatchEditPanel(vm: EditorViewModel) {
                 modifier = Modifier.align(Alignment.Center),
             )
             Box(Modifier.size(44.dp).align(Alignment.CenterEnd).clickable(onClick = ::done), contentAlignment = Alignment.Center) {
-                Glyph(LucideIcons.Check, Palette.Text, size = 26.dp, description = "Done")
+                Glyph(LucideIcons.Check, Palette.Text, size = 26.dp, description = "Selesai")
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF2E2E2E)))
@@ -105,7 +105,7 @@ fun BatchEditPanel(vm: EditorViewModel) {
         // what can be done to several lines at once
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             if (picking) {
-                BarItem(LucideIcons.X, "Cancel") { picking = false; picked = emptySet() }
+                BarItem(LucideIcons.X, "Batal") { picking = false; picked = emptySet() }
                 BarItem(LucideIcons.Trash, if (picked.isEmpty()) "Delete" else "Delete (${picked.size})", enabled = picked.isNotEmpty()) {
                     val gone = picked.toList()
                     vm.edit { delete(gone) }

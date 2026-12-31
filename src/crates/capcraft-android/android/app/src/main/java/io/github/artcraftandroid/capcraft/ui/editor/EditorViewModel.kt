@@ -3,6 +3,7 @@ package io.github.artcraftandroid.capcraft.ui.editor
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -89,6 +90,8 @@ sealed interface Panel {
     data object Relight : Panel
     data object Lyrics : Panel
     data object Graphs : Panel
+    /** Per-property keyframes: add, jump between, and clear them. */
+    data object Keyframes : Panel
     data object Layer : Panel
     /** What an effect on the timeline treats: the main track alone, or every picture. */
     data object EffectObject : Panel
@@ -110,6 +113,8 @@ private const val BEATS = "capcraftBeats"
 /** The app's settings file, and the linkage switch in it. */
 private const val SETTINGS = "capcraft-settings"
 private const val LINKAGE_KEY = "linkage"
+private const val SNAP_KEY = "snap"
+private const val PREVIEW_KEY = "previewQuality"
 
 /** Where the timeline keeps its linkage note (the bridge's `LINKAGE`). */
 private const val LINKAGE_EXTRA = "capcraftLinkage"
@@ -141,12 +146,47 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     )
         private set
 
+    /** Magnetic timeline: dragged edges snap to the playhead, clip ends and beats. Kept on the phone. */
+    var snapOn by mutableStateOf(
+        app.getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).getBoolean(SNAP_KEY, true),
+    )
+        private set
+
+    fun toggleSnap() {
+        snapOn = !snapOn
+        getApplication<Application>().getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).edit().putBoolean(SNAP_KEY, snapOn).apply()
+        message = if (snapOn) "Magnet timeline nyala" else "Magnet timeline mati"
+    }
+
+    /**
+     * Preview quality while playing: 0 otomatis (540p, turun sendiri kalau berat),
+     * 1 = 360p, 2 = 540p, 3 = penuh. Paused, the preview is always sharp.
+     */
+    var previewQuality by mutableIntStateOf(
+        app.getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).getInt(PREVIEW_KEY, 0),
+    )
+        private set
+
+    fun cyclePreviewQuality() {
+        previewQuality = (previewQuality + 1) % 4
+        getApplication<Application>().getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).edit().putInt(PREVIEW_KEY, previewQuality).apply()
+        message = "Kualitas pratinjau: " + listOf("Otomatis", "360p", "540p", "Penuh")[previewQuality]
+    }
+
+    /** Safe-area guides over the preview: 0 mati, 1 TikTok, 2 Reels, 3 Shorts. */
+    var guides by mutableIntStateOf(0)
+
+    fun cycleGuides() {
+        guides = (guides + 1) % 4
+        message = if (guides == 0) "Panduan area aman mati" else "Panduan area aman: " + listOf("", "TikTok", "Reels", "Shorts")[guides]
+    }
+
     fun toggleLinkage() {
         val on = !linkageOn
         linkageOn = on
         getApplication<Application>().getSharedPreferences(SETTINGS, android.content.Context.MODE_PRIVATE).edit().putBoolean(LINKAGE_KEY, on).apply()
         runCatching { io.github.artcraftandroid.capcraft.core.setLinkage(on) }
-        message = if (on) "Elements follow the main track" else "Elements stay where they are"
+        message = if (on) "Elemen mengikuti trek utama" else "Elemen tetap di tempatnya"
     }
     var panel: Panel? by mutableStateOf(null)
     var message: String? by mutableStateOf(null)

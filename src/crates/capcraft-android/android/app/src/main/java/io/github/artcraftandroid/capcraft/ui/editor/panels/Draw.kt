@@ -326,10 +326,10 @@ fun DrawPanel(vm: EditorViewModel) {
             val file = withContext(Threads.thumbnails) { render(vm.path, t.width.toInt(), t.height.toInt()) }
             Drawing.strokes.clear()
             vm.panel = null
-            if (file == null) vm.message = "Could not keep the drawing" else vm.addDrawing(file)
+            if (file == null) vm.message = "Gambar tidak bisa disimpan" else vm.addDrawing(file)
         }
     }
-    PanelFrame("Draw", vm, height = 290.dp, titleOnTop = true, header = {
+    PanelFrame("Gambar", vm, height = 290.dp, titleOnTop = true, header = {
         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("Basic", "Pattern").forEachIndexed { i, name ->
                 Text(
