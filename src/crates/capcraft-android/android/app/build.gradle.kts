@@ -277,6 +277,8 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            // id-ui fork build: install side-by-side with the official app
+            applicationIdSuffix = ".debug"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

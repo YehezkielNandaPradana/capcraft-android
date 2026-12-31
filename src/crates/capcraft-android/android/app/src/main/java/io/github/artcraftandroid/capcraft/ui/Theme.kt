@@ -8,20 +8,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** CapCraft's palette: a black editor with one cyan accent. */
+/** CapCraft's palette: a black editor with one blue accent. */
 object Palette {
     val Black = Color(0xFF000000)
     /** The editor's chrome: top bar, timeline and dock. */
     val Chrome = Color(0xFF0D0D0D)
     /** Panels and sheets over the editor. */
-    val Panel = Color(0xFF1A1A1A)
+    val Panel = Color(0xFF1C1C1E)
     /** Cards and raised rows. */
-    val Card = Color(0xFF242424)
+    val Card = Color(0xFF2C2C2E)
     val CardPressed = Color(0xFF2E2E2E)
-    val Divider = Color(0xFF2A2A2A)
-    val Accent = Color(0xFF00CAE0)
-    /** Words on the accent: the Export button's dark ink. */
-    val OnAccent = Color(0xFF1E2129)
+    val Divider = Color(0xFF38383A)
+    val Accent = Color(0xFF007AFF)
+    /** Words on the accent: the Export button's white ink. */
+    val OnAccent = Color(0xFFFFFFFF)
     /** The editor's top part: top bar, preview surround and play bar. */
     val EditorTop = Color(0xFF141414)
     /** The timeline and the bottom bar under it. */

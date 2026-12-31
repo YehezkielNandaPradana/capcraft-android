@@ -186,29 +186,29 @@ private class Shortcut(val id: String, val label: String, val icon: ImageVector,
 private val SHORTCUTS = listOf(
     Shortcut("autocut", "AutoCut", LucideIcons.Clapperboard, videoOnly = false),
     Shortcut("retouch", "Retouch", LucideIcons.Smile, videoOnly = false),
-    Shortcut("phototools", "Photo tools", LucideIcons.Image, videoOnly = false),
-    Shortcut("camera", "Shoot and record", LucideIcons.Camera),
-    Shortcut("enhance", "Auto enhance", LucideIcons.WandSparkles, videoOnly = false),
-    Shortcut("cover", "Cover maker", LucideIcons.ImagePlay),
-    Shortcut("captions", "Auto captions", LucideIcons.Captions),
-    Shortcut("removebg", "Remove background", LucideIcons.UserRoundX, videoOnly = false),
-    Shortcut("speed", "Adjust speed", LucideIcons.Gauge),
-    Shortcut("audiotools", "Audio tools", LucideIcons.AudioLines),
+    Shortcut("phototools", "Alat foto", LucideIcons.Image, videoOnly = false),
+    Shortcut("camera", "Rekam video", LucideIcons.Camera),
+    Shortcut("enhance", "Perbagus otomatis", LucideIcons.WandSparkles, videoOnly = false),
+    Shortcut("cover", "Pembuat sampul", LucideIcons.ImagePlay),
+    Shortcut("captions", "Subtitle otomatis", LucideIcons.Captions),
+    Shortcut("removebg", "Hapus latar", LucideIcons.UserRoundX, videoOnly = false),
+    Shortcut("speed", "Atur kecepatan", LucideIcons.Gauge),
+    Shortcut("audiotools", "Alat audio", LucideIcons.AudioLines),
 )
 
 /** Photo tools' list: each a tool, with what it does in a line. */
 private val PHOTO_TOOLS = listOf(
-    Triple("collage", "Collage", "Lay two to nine photos or videos out together."),
-    Triple("lighting", "Smart lighting", "Brighten a dark photo in one tap."),
-    Triple("framecapture", "Frame capture", "Keep a still from a video as a photo."),
+    Triple("collage", "Kolase", "Susun dua sampai sembilan foto atau video sekaligus."),
+    Triple("lighting", "Pencahayaan pintar", "Cerahkan foto gelap dalam sekali ketuk."),
+    Triple("framecapture", "Ambil bingkai", "Simpan satu bingkai video sebagai foto."),
 )
 
 /** Audio tools' list: each a tool the picked video opens on, with what it does in a line. */
 private val AUDIO_TOOLS = listOf(
-    Triple("record", "Record", "Speak over a video as it plays."),
-    Triple("noise", "Reduce noise", "Quiet the hiss and hum behind a voice."),
-    Triple("enhancevoice", "Enhance voice", "Make a voice clearer and closer."),
-    Triple("extract", "Extract audio", "Take a video's sound out as a clip of its own."),
+    Triple("record", "Rekam", "Bicara mengisi video yang sedang diputar."),
+    Triple("noise", "Kurangi noise", "Redam desis dan dengung di balik suara."),
+    Triple("enhancevoice", "Perjelas suara", "Buat suara lebih jernih dan dekat."),
+    Triple("extract", "Ekstrak audio", "Ambil suara video jadi klip tersendiri."),
 )
 
 @Composable
@@ -334,7 +334,7 @@ fun HomeScreen(
         capture = uri
         runCatching { camera.launch(uri) }.onFailure {
             capture = null
-            message = "There is no camera app to record with"
+            message = "Tidak ada aplikasi kamera untuk merekam"
         }
     }
 
@@ -416,13 +416,13 @@ fun HomeScreen(
         }
 
         if (audioTools) {
-            ToolsSheet("Audio tools", AUDIO_TOOLS, onClose = { audioTools = false }) { id ->
+            ToolsSheet("Alat audio", AUDIO_TOOLS, onClose = { audioTools = false }) { id ->
                 audioTools = false
                 shortcut(id, videoOnly = true)
             }
         }
         if (photoTools) {
-            ToolsSheet("Photo tools", PHOTO_TOOLS, onClose = { photoTools = false }) { id ->
+            ToolsSheet("Alat foto", PHOTO_TOOLS, onClose = { photoTools = false }) { id ->
                 photoTools = false
                 val kinds = when (id) {
                     "collage" -> io.github.artcraftandroid.capcraft.ui.common.MediaKinds.BOTH
@@ -446,7 +446,7 @@ fun HomeScreen(
                 managing = null
                 scope.launch {
                     withContext(Threads.commands) { picked.forEach { runCatching { trashProject(it) } } }
-                    message = "Moved to the Trash"
+                    message = "Dipindah ke Sampah"
                     refresh++
                 }
             }
@@ -479,14 +479,14 @@ fun HomeScreen(
         }
         deleting?.let { p ->
             HomeConfirm(
-                text = "Move this project to the Trash? It's kept there for 30 days.",
+                text = "Pindah proyek ini ke Sampah? Proyek disimpan di sana selama 30 hari.",
                 confirm = "Move",
                 onDismiss = { deleting = null },
             ) {
                 deleting = null
                 scope.launch {
                     runCatching { withContext(Threads.commands) { trashProject(p.path) } }
-                        .onSuccess { message = "Moved to the Trash" }
+                        .onSuccess { message = "Dipindah ke Sampah" }
                         .onFailure { message = it.userMessage }
                     refresh++
                 }
@@ -500,7 +500,7 @@ fun HomeScreen(
                     trashMenu = null
                     scope.launch {
                         runCatching { withContext(Threads.commands) { restoreProject(p.path) } }
-                            .onSuccess { message = "Restored" }
+                            .onSuccess { message = "Dipulihkan" }
                             .onFailure { message = it.userMessage }
                         refresh++
                     }
@@ -510,7 +510,7 @@ fun HomeScreen(
         }
         purging?.let { p ->
             HomeConfirm(
-                text = "Delete this project for good? This can't be undone.",
+                text = "Hapus proyek ini permanen? Tindakan ini tidak bisa dibatalkan.",
                 confirm = "Delete",
                 onDismiss = { purging = null },
             ) {
@@ -547,15 +547,15 @@ private fun EditTab(
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onSearch), contentAlignment = Alignment.Center) {
-                        Glyph(LucideIcons.Search, Color.White, size = 24.dp, description = "Search projects")
+                        Glyph(LucideIcons.Search, Color.White, size = 24.dp, description = "Cari proyek")
                     }
                 }
                 Spacer(Modifier.height(176.dp))
                 Column(Modifier.padding(horizontal = 16.dp).clickable(onClick = onNewVideo)) {
-                    Text("Ready when you are", style = ink(14f, color = Color.White.copy(alpha = 0.92f)))
+                    Text("Siap kapan pun kamu mau", style = ink(14f, color = Color.White.copy(alpha = 0.92f)))
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Make your next video", style = ink(21f, FontWeight.Bold, Color.White))
+                        Text("Buat video berikutnya", style = ink(21f, FontWeight.Bold, Color.White))
                         Spacer(Modifier.width(6.dp))
                         Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
                             Glyph(LucideIcons.ChevronRight, Color.White, size = 14.dp)
@@ -564,10 +564,10 @@ private fun EditTab(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CreateCard("New video", Modifier.weight(1.7f), onNewVideo) {
+                    CreateCard("Video baru", Modifier.weight(1.7f), onNewVideo) {
                         Glyph(LucideIcons.Plus, Home.OnInk, size = 18.dp)
                     }
-                    CreateCard("Edit photo", Modifier.weight(1f), onCaptions) {
+                    CreateCard("Edit foto", Modifier.weight(1f), onCaptions) {
                         Glyph(LucideIcons.Image, Home.OnInk, size = 16.dp)
                     }
                 }
@@ -588,7 +588,7 @@ private fun EditTab(
                     Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(46.dp, 70.dp)
                         .clip(RoundedCornerShape(6.dp)).background(Home.More).clickable(onClick = onAllProjects),
                     contentAlignment = Alignment.Center,
-                ) { Glyph(LucideIcons.ChevronRight, Color.White, size = 24.dp, description = "All projects") }
+                ) { Glyph(LucideIcons.ChevronRight, Color.White, size = 24.dp, description = "Semua proyek") }
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -775,7 +775,7 @@ private fun ProjectsTab(
                         Glyph(LucideIcons.Search, Home.Muted, size = 18.dp)
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) Text("Search projects", style = ink(15f, color = Home.Muted))
+                            if (query.isEmpty()) Text("Cari proyek", style = ink(15f, color = Home.Muted))
                             BasicTextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -792,9 +792,9 @@ private fun ProjectsTab(
                         modifier = Modifier.clickable { query = ""; onSearching(false) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 } else {
-                    Text("Projects", style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
+                    Text("Proyek", style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
-                        Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Search projects")
+                        Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Cari proyek")
                     }
                 }
             }
@@ -815,7 +815,7 @@ private fun ProjectsTab(
             Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
             if (showingTrash) {
                 Text(
-                    "Projects here are deleted for good after 30 days.",
+                    "Proyek di sini dihapus permanen setelah 30 hari.",
                     style = ink(13f, color = Home.Muted),
                     modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp),
                 )
@@ -823,7 +823,7 @@ private fun ProjectsTab(
                 when {
                     bin == null -> Unit
                     bin.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                        Text("The Trash is empty", style = ink(14f, color = Home.Muted))
+                        Text("Sampah kosong", style = ink(14f, color = Home.Muted))
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
                         items(bin, key = { it.path }) { p -> ProjectRow(p, ticked = null, onOpen = { onTrashMenu(p) }, onMenu = { onTrashMenu(p) }) }
@@ -857,7 +857,7 @@ private fun ProjectsTab(
                     CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 96.dp), contentAlignment = Alignment.Center) {
-                    Text(if (searching && query.isNotBlank()) "No projects found" else "No projects yet", style = ink(14f, color = Home.Muted))
+                    Text(if (searching && query.isNotBlank()) "Proyek tidak ditemukan" else "Belum ada proyek", style = ink(14f, color = Home.Muted))
                 }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(shown, key = { it.path }) { p ->
@@ -890,7 +890,7 @@ private fun ProjectsTab(
                     Glyph(LucideIcons.Plus, Palette.Accent, size = 16.dp)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("Create", style = ink(17f, FontWeight.Medium, Color.White))
+                Text("Buat", style = ink(17f, FontWeight.Medium, Color.White))
             }
         }
     }
@@ -967,10 +967,10 @@ private fun SelectBar(all: Boolean, count: Int, onAll: () -> Unit, onDelete: () 
     Column(Modifier.fillMaxWidth().background(Home.Background).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (all) "Deselect all" else "Select all", style = ink(15f), modifier = Modifier.clickable(onClick = onAll).padding(8.dp))
+            Text(if (all) "Batal pilih semua" else "Pilih semua", style = ink(15f), modifier = Modifier.clickable(onClick = onAll).padding(8.dp))
             Spacer(Modifier.weight(1f))
             Text(
-                "Delete ($count)",
+                "Hapus ($count)",
                 style = ink(15f, FontWeight.SemiBold, if (count == 0) Home.Muted else Palette.Danger),
                 modifier = Modifier.clickable(enabled = count > 0, onClick = onDelete).padding(8.dp),
             )
@@ -996,8 +996,8 @@ private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().height(58.dp)) {
             listOf(
                 Triple("Edit", LucideIcons.Scissors, 0),
-                Triple("Projects", LucideIcons.Folder, 1),
-                Triple("Me", LucideIcons.UserRound, 2),
+                Triple("Proyek", LucideIcons.Folder, 1),
+                Triple("Saya", LucideIcons.UserRound, 2),
             ).forEach { (label, icon, i) ->
                 val on = tab == i
                 Column(
@@ -1037,18 +1037,18 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
     LaunchedEffect(Unit) { cache = withContext(Threads.commands) { cacheSize(context) } }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Settings", style = ink(22f, FontWeight.Bold))
+            Text("Pengaturan", style = ink(22f, FontWeight.Bold))
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            SettingRow("Clear cache", cache?.let(::size) ?: "") { clearing = true }
-            SettingRow("Licences", null, onLicences)
-            SettingRow("About CapCraft", null, onAbout)
-            SettingRow("Version", version, null)
+            SettingRow("Hapus cache", cache?.let(::size) ?: "") { clearing = true }
+            SettingRow("Lisensi", null, onLicences)
+            SettingRow("Tentang CapCraft", null, onAbout)
+            SettingRow("Versi", version, null)
         }
     }
     if (clearing) {
         HomeConfirm(
-            text = "Clear the cache? Previews and waveforms are made again when needed; projects are kept.",
+            text = "Hapus cache? Pratinjau dan gelombang suara dibuat lagi saat dibutuhkan; proyek tetap aman.",
             confirm = "Clear",
             onDismiss = { clearing = false },
         ) {
@@ -1056,7 +1056,7 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
             scope.launch {
                 val freed = withContext(Threads.commands) { clearCaches(context) }
                 cache = withContext(Threads.commands) { cacheSize(context) }
-                onCleared("Cleared ${size(freed)}")
+                onCleared("Terhapus ${size(freed)}")
             }
         }
     }
@@ -1101,12 +1101,12 @@ private const val SOURCE_URL = "https://github.com/artcraft-android/capcraft-and
 private fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { appVersion(context) }
-    Page("About CapCraft", onBack) {
+    Page("Tentang CapCraft", onBack) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
             Text("CapCraft", style = ink(26f, FontWeight.Bold))
             Spacer(Modifier.height(6.dp))
-            Text("Version $version", style = ink(13f, color = Home.Muted))
+            Text("Versi $version", style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(28.dp))
             Text(
                 "A free video editor that keeps your work on your phone. Built on Concat's engine; free " +
@@ -1120,7 +1120,7 @@ private fun AboutScreen(onBack: () -> Unit) {
             )
             Spacer(Modifier.height(28.dp))
             // the source, as the licence asks of every copy handed on
-            Text("Source code", style = ink(13f, color = Home.Muted))
+            Text("Kode sumber", style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
             Text(
                 SOURCE_URL.removePrefix("https://"),
@@ -1164,8 +1164,8 @@ private fun LicencesScreen(onBack: () -> Unit) {
     val files = listOf(
         "NOTICE.md" to "CapCraft",
         "LICENSE.txt" to "GNU Affero General Public License",
-        "THIRD_PARTY_NOTICES.md" to "Engine third-party notices",
-        "LICENSE-lucide.txt" to "Lucide icons",
+        "THIRD_PARTY_NOTICES.md" to "Pemberitahuan pihak ketiga mesin",
+        "LICENSE-lucide.txt" to "Ikon Lucide",
         "LICENSE-material-symbols.txt" to "Material Symbols",
     )
     var open by remember { mutableStateOf<String?>(null) }
@@ -1214,10 +1214,10 @@ private fun Scrim(onDismiss: () -> Unit, alignment: Alignment, content: @Composa
 private fun ago(ms: Long): String {
     val minutes = (System.currentTimeMillis() - ms) / 60_000
     return when {
-        minutes < 1 -> "just now"
-        minutes < 60 -> "${minutes}m ago"
-        minutes < 60 * 24 -> "${minutes / 60}h ago"
-        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24)}d ago"
+        minutes < 1 -> "baru saja"
+        minutes < 60 -> "${minutes} mnt lalu"
+        minutes < 60 * 24 -> "${minutes / 60} jam lalu"
+        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24)} hari lalu"
         else -> stamp(ms).substringBefore(' ')
     }
 }
@@ -1245,7 +1245,7 @@ private fun TrashSheet(p: ProjectSummary, onDismiss: () -> Unit, onRestore: () -
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
             SheetRow(LucideIcons.RotateCcw, "Restore", onRestore)
-            SheetRow(LucideIcons.Trash2, "Delete for good", onDelete)
+            SheetRow(LucideIcons.Trash2, "Hapus permanen", onDelete)
         }
     }
 }
@@ -1268,7 +1268,7 @@ private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () 
                 Column {
                     Text(p.name.ifBlank { "Untitled" }, style = ink(15f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
-                    Text("${size(p.sizeBytes)} · Updated ${ago(p.modifiedMs)}", style = ink(12f, color = Home.Muted))
+                    Text("${size(p.sizeBytes)} · Diperbarui ${ago(p.modifiedMs)}", style = ink(12f, color = Home.Muted))
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
@@ -1300,7 +1300,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
                 .navigationBarsPadding().imePadding().padding(horizontal = 16.dp).padding(bottom = 12.dp),
         ) {
             Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) {
-                Text("Rename", style = ink(16f, FontWeight.Bold))
+                Text("Ganti nama", style = ink(16f, FontWeight.Bold))
                 Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clickable(onClick = onDismiss), contentAlignment = Alignment.CenterEnd) {
                     Glyph(LucideIcons.X, Home.Ink, size = 22.dp, description = "Close")
                 }
@@ -1332,7 +1332,7 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onDone: (String)
                     .background(if (ok) Palette.Accent else Palette.Accent.copy(alpha = 0.4f))
                     .clickable(enabled = ok) { onDone(text.text.trim()) },
                 contentAlignment = Alignment.Center,
-            ) { Text("Confirm", style = ink(15f, FontWeight.Medium, Color.White)) }
+            ) { Text("Konfirmasi", style = ink(15f, FontWeight.Medium, Color.White)) }
         }
     }
 }
@@ -1351,7 +1351,7 @@ private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, on
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Home.Field).clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
-                ) { Text("Cancel", style = ink(15f, FontWeight.Medium)) }
+                ) { Text("Batal", style = ink(15f, FontWeight.Medium)) }
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent).clickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center,
