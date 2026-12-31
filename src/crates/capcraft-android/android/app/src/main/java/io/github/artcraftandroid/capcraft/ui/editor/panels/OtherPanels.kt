@@ -305,7 +305,7 @@ private fun AnimHeader(
 ) {
     if (query != null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
-            Box(Modifier.weight(1f)) { SearchField(query, { query = it }, "Cari animasi", autoFocus = true) }
+            Box(Modifier.weight(1f)) { SearchField(query, { onQuery(it) }, "Cari animasi", autoFocus = true) }
             Text(
                 "Batal",
                 style = Type.Body.copy(color = Palette.DockText, fontSize = 14.sp),

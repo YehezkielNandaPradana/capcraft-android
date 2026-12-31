@@ -469,15 +469,12 @@ internal fun effectValueAt(vm: EditorViewModel, clipId: String, entry: Int, key:
 internal fun setEffectKeyAtPlayhead(vm: EditorViewModel, clipId: String, pkg: String, key: String, value: Double) {
     val entry = effectEntry(vm, clipId, pkg)
     if (entry < 0) return
-    vm.edit {
-        apply(
-            JSONObject()
-                .put("op", "setEffectKey").put("clipId", clipId).put("entry", entry)
-                .put("key", key).put("at", playheadFraction(vm, clipId)).put("value", value)
-                .put("ease", org.json.JSONArray(listOf(0.42, 0.0, 0.58, 1.0)))
-                .toString(),
-        )
-    }
+    vm.command(
+        JSONObject()
+            .put("op", "setEffectKey").put("clipId", clipId).put("entry", entry)
+            .put("key", key).put("at", playheadFraction(vm, clipId)).put("value", value)
+            .put("ease", org.json.JSONArray(listOf(0.42, 0.0, 0.58, 1.0))),
+    )
 }
 
 /** A chosen effect's own settings on a clip, each on its slider, as the reference's Adjust shows them. */
@@ -537,14 +534,11 @@ private fun ColumnScope.EffectAdjust(vm: EditorViewModel, clipId: String, p: Pac
                             .background(if (onKey) Palette.Accent else Palette.GlassCard)
                             .clickable {
                                 if (onKey) {
-                                    vm.edit {
-                                        apply(
-                                            JSONObject()
-                                                .put("op", "clearEffectKey").put("clipId", clipId)
-                                                .put("entry", entry).put("key", knob.key).put("at", at)
-                                                .toString(),
-                                        )
-                                    }
+                                    vm.command(
+                                        JSONObject()
+                                            .put("op", "clearEffectKey").put("clipId", clipId)
+                                            .put("entry", entry).put("key", knob.key).put("at", at),
+                                    )
                                 } else {
                                     setEffectKeyAtPlayhead(vm, clipId, p.id, knob.key, shown.toDouble())
                                 }
