@@ -22,7 +22,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,14 +70,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -580,42 +575,32 @@ private fun EditTab(
     onSearch: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth()) {
-            HeroArt(Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("NazzCut", style = ink(34f, FontWeight.Bold, Color.White), modifier = Modifier.weight(1f))
-                    Box(
-                        Modifier.size(40.dp).glass(RoundedCornerShape(percent = 50), tint = Color(0x33FFFFFF), border = Color(0x40FFFFFF), elevation = 0.dp)
-                            .clickable(onClick = onSearch),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Glyph(LucideIcons.Search, Color.White, size = 20.dp, description = "Cari proyek")
-                    }
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text("NazzCut", style = ink(34f, FontWeight.Bold))
+                    Spacer(Modifier.height(3.dp))
+                    Text("Buat video berikutnya, siap kapan pun.", style = ink(15f, color = Home.Muted))
                 }
-                Spacer(Modifier.height(150.dp))
-                Column(Modifier.padding(horizontal = 16.dp).clickable(onClick = onNewVideo)) {
-                    Text("Siap kapan pun kamu mau", style = ink(14f, color = Color.White.copy(alpha = 0.92f)))
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Buat video berikutnya", style = ink(28f, FontWeight.Bold, Color.White))
-                        Spacer(Modifier.width(6.dp))
-                        Box(Modifier.size(22.dp).clip(RoundedCornerShape(percent = 50)).background(Color.White.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
-                            Glyph(LucideIcons.ChevronRight, Color.White, size = 14.dp)
-                        }
-                    }
+                Box(
+                    Modifier.size(42.dp)
+                        .glass(RoundedCornerShape(percent = 50), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 4.dp)
+                        .pressClickable(pressedScale = 0.92f, onClick = onSearch),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Glyph(LucideIcons.Search, Home.Ink, size = 20.dp, description = "Cari proyek")
                 }
-                Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CreateCard("Proyek Baru", Modifier.weight(1.7f), onNewVideo, primary = true) {
-                        Glyph(LucideIcons.Plus, Color.White, size = 20.dp)
-                    }
-                    CreateCard("Edit foto", Modifier.weight(1f), onCaptions) {
-                        Glyph(LucideIcons.Image, Home.Ink, size = 18.dp)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
             }
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CreateCard("Proyek Baru", Modifier.weight(1.55f), onNewVideo, primary = true) {
+                    Glyph(LucideIcons.Plus, Color.White, size = 22.dp)
+                }
+                CreateCard("Edit foto", Modifier.weight(1f), onCaptions) {
+                    Glyph(LucideIcons.Image, Home.Ink, size = 20.dp)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
         }
         if (projects.isNotEmpty()) {
             Row(
@@ -743,58 +728,24 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
     }
 }
 
-/**
- * The picture at the top of Edit, our own: a cyan-to-violet wash with a few tilted frames, as of
- * clips on a timeline, fading to the page's colour at the bottom.
- */
-@Composable
-private fun HeroArt(modifier: Modifier) {
-    val page = Home.Background
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        drawRect(Palette.Accent)
-        drawCircle(Brush.radialGradient(listOf(Color(0x66FFFFFF), Color.Transparent), Offset(w * 0.85f, h * 0.12f), w * 0.5f), w * 0.5f, Offset(w * 0.85f, h * 0.12f))
-        drawCircle(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color.Transparent), Offset(w * 0.1f, h * 0.45f), w * 0.45f), w * 0.45f, Offset(w * 0.1f, h * 0.45f))
-        // a strip of frames running up the picture
-        rotate(-14f, Offset(w * 0.6f, h * 0.3f)) {
-            val fw = w * 0.2f
-            val fh = fw * 0.62f
-            for (row in 0 until 2) {
-                for (i in -1 until 6) {
-                    val x = i * (fw + w * 0.025f) + row * fw * 0.5f
-                    val y = h * 0.16f + row * (fh + w * 0.03f)
-                    drawRoundRect(Color.White.copy(alpha = if ((i + row) % 3 == 0) 0.34f else 0.16f), Offset(x, y), Size(fw, fh), CornerRadius(fw * 0.08f))
-                }
-            }
-        }
-        // the page coming up under the cards
-        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = h * 0.68f, endY = h))
-    }
-}
-
-/** A create card over the picture: a dark rounded square with the glyph, the label under it. */
+/** A create action: the one blue primary capsule, or a calm grouped tile beside it. */
 @Composable
 private fun CreateCard(label: String, modifier: Modifier, onClick: () -> Unit, primary: Boolean = false, glyph: @Composable () -> Unit) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(
-        modifier.fillMaxSize()
-            .pressScale(interaction)
+    Row(
+        modifier.fillMaxHeight()
             .glass(
-                RoundedCornerShape(24.dp),
-                tint = if (primary) Palette.Accent else Home.Card,
-                border = if (primary) Color(0x40FFFFFF) else Color(0x33FFFFFF),
+                RoundedCornerShape(22.dp),
+                tint = if (primary) Palette.Accent else Home.Tile,
+                border = if (primary) Color.Transparent else if (Home.dark) Palette.GlassBorder else Color(0x14000000),
+                elevation = if (primary) 8.dp else 4.dp,
             )
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .pressClickable(pressedScale = 0.97f, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(percent = 50))
-                .background(if (primary) Color.White.copy(alpha = 0.24f) else Home.Field),
-            contentAlignment = Alignment.Center,
-        ) { glyph() }
-        Spacer(Modifier.height(10.dp))
+        glyph()
+        Spacer(Modifier.width(9.dp))
         Text(label, style = ink(16f, FontWeight.SemiBold, if (primary) Color.White else Home.Ink), maxLines = 1)
     }
 }
