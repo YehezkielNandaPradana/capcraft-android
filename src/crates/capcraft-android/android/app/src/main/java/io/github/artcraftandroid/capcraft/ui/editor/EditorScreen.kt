@@ -42,6 +42,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -68,6 +70,8 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.Toast
 import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.glassSpring
+import io.github.artcraftandroid.capcraft.ui.common.pressClickable
 import io.github.artcraftandroid.capcraft.ui.editor.panels.PanelHost
 import io.github.artcraftandroid.capcraft.ui.export.ExportScreen
 import kotlinx.coroutines.Job
@@ -153,8 +157,25 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
     // how far above the screen's foot the preview ends: a notice shows just above it, as the reference's do
     var belowPreview by remember { mutableStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val enter by androidx.compose.animation.core.animateFloatAsState(
+        if (entered) 1f else 0f, glassSpring(), label = "editor-enter",
+    )
     Box(Modifier.fillMaxSize().background(Palette.EditorTop)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding()
+                .then(
+                    if (enter < 0.99f) {
+                        Modifier.graphicsLayer {
+                            alpha = enter
+                            translationY = (1f - enter) * 24.dp.toPx()
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             TopBar(vm = vm, onClose = ::leave, onExport = ::export)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // the preview and the timeline share what the bars leave, about 60:40
@@ -164,7 +185,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                 vm.areaHeight = maxHeight
                 Column(Modifier.fillMaxSize()) {
                     Box(
-                        Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { at ->
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).onGloballyPositioned { at ->
                             val root = at.findRootCoordinates().size.height
                             belowPreview = root - at.boundsInRoot().bottom
                         },
@@ -173,7 +194,10 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                         if (!vm.fullscreen) Preview(vm, Modifier.fillMaxSize())
                     }
                     PlayBar(vm)
-                    Box(Modifier.fillMaxWidth().height(timelineHeight)) {
+                    Box(
+                        Modifier.fillMaxWidth().height(timelineHeight).padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(20.dp)).background(Palette.Timeline),
+                    ) {
                         Timeline(vm, Modifier.fillMaxSize())
                     }
                 }
@@ -196,8 +220,8 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
 
 /** Sizes shared by the editor's parts. */
 object EditorMetrics {
-    val TopBarHeight = 50.dp
-    val PlayBarHeight = 40.dp
+    val TopBarHeight = 58.dp
+    val PlayBarHeight = 58.dp
     val TimelineHeight = 236.dp
     val DockHeight = 70.dp
 }
@@ -205,23 +229,16 @@ object EditorMetrics {
 @Composable
 private fun TopBar(vm: EditorViewModel, onClose: () -> Unit, onExport: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(EditorMetrics.TopBarHeight).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().height(EditorMetrics.TopBarHeight).padding(horizontal = 12.dp, vertical = 5.dp)
+            .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 10.dp)
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.padding(start = 10.dp).size(40.dp)
-                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Glyph(LucideIcons.X, Palette.DockText, size = 22.dp, description = "Tutup")
+        Box(Modifier.size(38.dp).pressClickable(onClick = onClose), contentAlignment = Alignment.Center) {
+            Glyph(LucideIcons.X, Palette.DockText, size = 21.dp, description = "Tutup")
         }
-        Spacer(Modifier.width(8.dp))
-        // finding a tool by its name, beside the close button as the reference has it
         Box(
-            Modifier.size(40.dp)
-                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
-                .clickable { vm.stop(); vm.toolSearch = true },
+            Modifier.size(38.dp).pressClickable { vm.stop(); vm.toolSearch = true },
             contentAlignment = Alignment.Center,
         ) {
             Glyph(LucideIcons.Search, Palette.DockText, size = 20.dp, description = "Cari alat")
@@ -230,31 +247,27 @@ private fun TopBar(vm: EditorViewModel, onClose: () -> Unit, onExport: () -> Uni
         val t = vm.timeline
         val short = t?.let { min(it.width.toInt(), it.height.toInt()) } ?: 1080
         Row(
-            Modifier
-                .height(36.dp)
-                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
-                .clickable { vm.panel = null; vm.exportSheet = true }
-                .padding(start = 14.dp, end = 8.dp),
+            Modifier.height(36.dp)
+                .pressClickable { vm.panel = null; vm.exportSheet = true }
+                .padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 if (vm.exportGif) "GIF" else resolutionLabel(vm.exportResolution ?: short),
                 style = Type.BodyStrong.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
             )
-            Glyph(MaterialIcons.ArrowDropDown, Palette.Text, size = 20.dp)
+            Glyph(MaterialIcons.ArrowDropDown, Palette.TextSecondary, size = 20.dp)
         }
-        Spacer(Modifier.width(9.dp))
+        Spacer(Modifier.width(4.dp))
         Box(
-            Modifier
-                .height(36.dp)
-                .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 8.dp)
-                .clickable(onClick = onExport)
+            Modifier.height(38.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 6.dp)
+                .pressClickable(onClick = onExport)
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text("Ekspor", style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
         }
-        Spacer(Modifier.width(16.dp))
     }
 }
 
@@ -301,7 +314,8 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         Box(
             Modifier
                 .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
-                .clip(RoundedCornerShape(12.dp))
+                .shadow(28.dp, RoundedCornerShape(16.dp), clip = false)
+                .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black),
         ) {
             image?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()) }
@@ -543,14 +557,16 @@ private fun SafeGuides(kind: Int, modifier: Modifier) {
 private fun PlayBar(vm: EditorViewModel) {
     val t = vm.timeline
     Row(
-        Modifier.fillMaxWidth().height(EditorMetrics.PlayBarHeight).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().height(EditorMetrics.PlayBarHeight).padding(horizontal = 12.dp, vertical = 5.dp)
+            .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 10.dp)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).pressClickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Expand, Palette.DockText, size = 22.dp, description = "Layar penuh")
             }
-            Box(Modifier.size(38.dp).clickable { vm.cycleGuides() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).pressClickable { vm.cycleGuides() }, contentAlignment = Alignment.Center) {
                 Glyph(
                     LucideIcons.SquareDashed,
                     if (vm.guides != 0) Palette.AccentOnDark else Palette.DockText,
@@ -558,7 +574,7 @@ private fun PlayBar(vm: EditorViewModel) {
                     description = "Panduan area aman",
                 )
             }
-            Box(Modifier.size(38.dp).clickable { vm.toggleSnap() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).pressClickable { vm.toggleSnap() }, contentAlignment = Alignment.Center) {
                 Glyph(
                     LucideIcons.Magnet,
                     if (vm.snapOn) Palette.AccentOnDark else Palette.TextTertiary,
@@ -572,17 +588,17 @@ private fun PlayBar(vm: EditorViewModel) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
                     .background(Palette.GlassCard)
-                    .clickable { vm.cyclePreviewQuality() }
+                    .pressClickable { vm.cyclePreviewQuality() }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             )
         }
         Box(
-            Modifier.size(44.dp)
-                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 8.dp)
-                .clickable { vm.togglePlay() },
+            Modifier.size(42.dp)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 8.dp)
+                .pressClickable { vm.togglePlay() },
             contentAlignment = Alignment.Center,
         ) {
-            Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.Text, size = 24.dp, description = if (vm.playing) "Jeda" else "Putar")
+            Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.OnAccent, size = 23.dp, description = if (vm.playing) "Jeda" else "Putar")
         }
         Row(Modifier.weight(1f), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             val canUndo = t?.canUndo == true
@@ -590,7 +606,7 @@ private fun PlayBar(vm: EditorViewModel) {
             val sel = vm.selectedClip
             if (sel == null) {
                 // the linkage switch: what sits over a main clip follows it, or stays put
-                Box(Modifier.size(36.dp).clickable { vm.toggleLinkage() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp).pressClickable { vm.toggleLinkage() }, contentAlignment = Alignment.Center) {
                     LinkageGlyph(vm.linkageOn)
                 }
             }
@@ -598,7 +614,7 @@ private fun PlayBar(vm: EditorViewModel) {
                 val onKey = sel.keysUs.any { kotlin.math.abs(sel.startUs + it - vm.playhead) <= 34_000 }
                 val inside = vm.playhead >= sel.startUs && vm.playhead <= sel.startUs + sel.durationUs
                 Box(
-                    Modifier.size(36.dp).clickable(enabled = inside) { vm.stop(); vm.edit { toggleKeyframe(sel.id, vm.playhead) } },
+                    Modifier.size(36.dp).pressClickable(enabled = inside) { vm.stop(); vm.edit { toggleKeyframe(sel.id, vm.playhead) } },
                     contentAlignment = Alignment.Center,
                 ) {
                     Glyph(
@@ -609,10 +625,10 @@ private fun PlayBar(vm: EditorViewModel) {
                     )
                 }
             }
-            Box(Modifier.size(36.dp).clickable(enabled = canUndo) { vm.stop(); vm.step(back = true) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).pressClickable(enabled = canUndo) { vm.stop(); vm.step(back = true) }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Undo2, if (canUndo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Urungkan")
             }
-            Box(Modifier.size(36.dp).clickable(enabled = canRedo) { vm.stop(); vm.step(back = false) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).pressClickable(enabled = canRedo) { vm.stop(); vm.step(back = false) }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Redo2, if (canRedo) Palette.DockText else Palette.Disabled, size = 23.dp, description = "Ulangi")
             }
         }
@@ -657,13 +673,13 @@ private fun FullscreenPreview(vm: EditorViewModel) {
     Column(Modifier.fillMaxSize().background(Palette.Black).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth()) { Preview(vm, Modifier.fillMaxSize()) }
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).pressClickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {
                 Glyph(if (vm.playing) LucideIcons.Pause else LucideIcons.Play, Palette.Text, size = 26.dp)
             }
             Text(clock(vm.playhead), style = Type.Small.copy(color = Palette.Text))
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { Scrubber(vm) }
             Text(clock(vm.timeline?.durationUs ?: 0), style = Type.Small)
-            Box(Modifier.size(40.dp).clickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).pressClickable { vm.fullscreen = false }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Minimize, Palette.Text, size = 20.dp, description = "Keluar layar penuh")
             }
         }

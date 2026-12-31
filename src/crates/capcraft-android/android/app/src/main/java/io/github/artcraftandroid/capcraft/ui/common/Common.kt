@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,18 +51,21 @@ fun ActionSheet(
     onDismiss: () -> Unit,
 ) {
     val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    val dim by androidx.compose.animation.core.animateFloatAsState(
+        if (shown.targetState) 1f else 0f, glassSpring(), label = "sheet-dim",
+    )
     BackHandler(onBack = onDismiss)
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.Scrim)
+            .background(Palette.Scrim.copy(alpha = Palette.Scrim.alpha * dim))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visibleState = shown,
-            enter = slideInVertically(glassSpring()) { it } + fadeIn(),
-            exit = slideOutVertically(glassSpring()) { it } + fadeOut(),
+            enter = slideInVertically(glassSpring()) { it } + fadeIn(glassSpring()),
+            exit = slideOutVertically(glassSpring()) { it } + fadeOut(glassSpring()),
         ) {
             Column(
                 Modifier
@@ -89,7 +94,7 @@ fun ActionSheet(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onDismiss(); action() }
+                                .pressClickable(pressedScale = 0.98f) { onDismiss(); action() }
                                 .padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -108,7 +113,7 @@ fun ActionSheet(
                     Modifier
                         .fillMaxWidth()
                         .glass(GlassShapes.Card, tint = Palette.GlassSheet)
-                        .clickable(onClick = onDismiss)
+                        .pressClickable(pressedScale = 0.98f, onClick = onDismiss)
                         .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -135,6 +140,12 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
+        val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = scaleIn(glassSpring(), initialScale = 0.92f) + fadeIn(glassSpring()),
+            exit = fadeOut(glassSpring()),
+        ) {
         Column(
             Modifier
                 .widthIn(max = 320.dp)
@@ -156,7 +167,7 @@ fun ConfirmDialog(
                     Modifier
                         .weight(1f)
                         .glass(GlassShapes.Capsule, tint = Palette.GlassCard, elevation = 0.dp)
-                        .clickable(onClick = onDismiss)
+                        .pressClickable(onClick = onDismiss)
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -171,13 +182,14 @@ fun ConfirmDialog(
                             border = Palette.GlassBorder,
                             elevation = 0.dp,
                         )
-                        .clickable(onClick = onConfirm)
+                        .pressClickable(onClick = onConfirm)
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(confirm, style = Type.BodyStrong.copy(color = Palette.OnAccent, fontWeight = FontWeight.SemiBold))
                 }
             }
+        }
         }
     }
 }
@@ -193,8 +205,8 @@ fun Toast(message: String?, bottom: androidx.compose.ui.unit.Dp = 120.dp, onGone
     Box(Modifier.fillMaxSize().padding(bottom = bottom, start = 24.dp, end = 24.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = true,
-            enter = slideInVertically(glassSpring()) { it / 2 } + fadeIn(),
-            exit = fadeOut(),
+            enter = slideInVertically(glassSpring()) { it / 2 } + fadeIn(glassSpring()),
+            exit = slideOutVertically(glassSpring()) { it / 2 } + fadeOut(glassSpring()),
         ) {
             Box(
                 Modifier

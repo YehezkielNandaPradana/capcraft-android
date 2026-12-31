@@ -4,14 +4,17 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -88,7 +91,16 @@ fun Modifier.pressScale(interaction: InteractionSource, pressedScale: Float = 0.
     }
 }
 
-/** The spring the sheets and bars move with. */
+/** A tap target with the iOS press dip and no ripple: the one way buttons answer a finger. */
+@Composable
+fun Modifier.pressClickable(enabled: Boolean = true, pressedScale: Float = 0.94f, onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this
+        .pressScale(interaction, pressedScale)
+        .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+}
+
+/** The spring the sheets and bars move with: one spec, so every surface settles the same way. */
 fun <T> glassSpring() = spring<T>(
     dampingRatio = 0.86f,
     stiffness = Spring.StiffnessMediumLow,

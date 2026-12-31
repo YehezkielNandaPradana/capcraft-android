@@ -1,6 +1,13 @@
 package io.github.artcraftandroid.capcraft.ui.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +48,8 @@ import io.github.artcraftandroid.capcraft.ui.MaterialIcons
 import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.glassSpring
+import io.github.artcraftandroid.capcraft.ui.common.pressClickable
 import io.github.artcraftandroid.capcraft.ui.editor.panels.Tabs
 import kotlin.math.abs
 import kotlin.math.exp
@@ -85,10 +95,16 @@ fun exportKbps(vm: EditorViewModel, width: Int, height: Int): Int =
 fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
     val t = vm.timeline ?: return
     BackHandler { vm.exportSheet = false }
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
     Box(
         Modifier.fillMaxSize().background(Palette.Scrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { vm.exportSheet = false },
     ) {
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = slideInVertically(glassSpring()) { -it } + fadeIn(glassSpring()),
+            exit = slideOutVertically(glassSpring()) { -it } + fadeOut(glassSpring()),
+        ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 6.dp)
                 .glass(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp), tint = Palette.GlassSheet)
@@ -105,7 +121,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 }
                 Row(
                     Modifier.height(36.dp).glass(RoundedCornerShape(percent = 50), tint = Palette.Glass, elevation = 6.dp)
-                        .clickable { vm.exportSheet = false }.padding(start = 12.dp, end = 8.dp),
+                        .pressClickable { vm.exportSheet = false }.padding(start = 12.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val label = when {
@@ -119,7 +135,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 Box(
                     Modifier.height(36.dp).glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 8.dp)
                         .padding(horizontal = 18.dp)
-                        .clickable { vm.exportSheet = false; onExport() },
+                        .pressClickable { vm.exportSheet = false; onExport() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Ekspor", style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Medium))
@@ -151,10 +167,12 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 EXPORT_PRESETS.forEach { preset ->
                     val on = exportResolutionOf(vm) == preset.resolution &&
                         vm.exportFps == preset.fps && vm.exportMbps == preset.mbps
+                    val fill by animateColorAsState(if (on) Palette.Accent else Palette.GlassCard, glassSpring(), label = "preset-fill")
+                    val ink by animateColorAsState(if (on) Palette.OnAccent else Palette.Text, glassSpring(), label = "preset-ink")
                     Box(
                         Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
-                            .background(if (on) Palette.Accent else Palette.GlassCard)
-                            .clickable {
+                            .background(fill)
+                            .pressClickable {
                                 vm.exportResolution = preset.resolution
                                 vm.exportFps = preset.fps
                                 vm.exportMbps = preset.mbps
@@ -166,7 +184,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                             preset.label,
                             style = Type.Body.copy(
                                 fontSize = 13.sp,
-                                color = if (on) Palette.OnAccent else Palette.Text,
+                                color = ink,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             maxLines = 1,
@@ -208,6 +226,7 @@ fun ExportSheet(vm: EditorViewModel, onExport: () -> Unit) {
                 style = Type.Small.copy(fontSize = 13.sp),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
+        }
         }
     }
 }

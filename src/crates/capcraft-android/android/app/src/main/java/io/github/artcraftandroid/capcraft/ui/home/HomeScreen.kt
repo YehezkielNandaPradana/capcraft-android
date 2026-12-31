@@ -8,6 +8,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,15 +30,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -62,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -89,6 +107,8 @@ import io.github.artcraftandroid.capcraft.ui.Palette
 import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.Toast
 import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.glassSpring
+import io.github.artcraftandroid.capcraft.ui.common.pressClickable
 import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -351,7 +371,17 @@ fun HomeScreen(
     Box(Modifier.fillMaxSize().background(Home.Background)) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val dir = if (targetState > initialState) 1 else -1
+                        (slideInHorizontally(glassSpring()) { dir * it / 6 } + fadeIn(glassSpring())) togetherWith
+                            (slideOutHorizontally(glassSpring()) { -dir * it / 6 } + fadeOut(glassSpring()))
+                    },
+                    label = "home-tab",
+                    modifier = Modifier.fillMaxSize(),
+                ) { current ->
+                when (current) {
                     0 -> EditTab(
                         projects = projects.orEmpty(),
                         onNewVideo = ::newVideo,
@@ -399,6 +429,7 @@ fun HomeScreen(
                         onTrashMenu = { trashMenu = it },
                     )
                     else -> MeTab(onLicences = { licences = true }, onAbout = { about = true }, onCleared = { message = it })
+                }
                 }
             }
             val picked = managing
@@ -553,7 +584,7 @@ private fun EditTab(
             HeroArt(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("CapCraft", style = ink(34f, FontWeight.Bold, Color.White), modifier = Modifier.weight(1f))
+                    Text("NazzCut", style = ink(34f, FontWeight.Bold, Color.White), modifier = Modifier.weight(1f))
                     Box(
                         Modifier.size(40.dp).glass(RoundedCornerShape(percent = 50), tint = Color(0x33FFFFFF), border = Color(0x40FFFFFF), elevation = 0.dp)
                             .clickable(onClick = onSearch),
@@ -580,7 +611,7 @@ private fun EditTab(
                         Glyph(LucideIcons.Plus, Color.White, size = 20.dp)
                     }
                     CreateCard("Edit foto", Modifier.weight(1f), onCaptions) {
-                        Glyph(LucideIcons.Image, Palette.Accent, size = 18.dp)
+                        Glyph(LucideIcons.Image, Home.Ink, size = 18.dp)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -608,9 +639,11 @@ private fun EditTab(
                 }
                 Box(
                     Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(46.dp, 70.dp)
-                        .clip(RoundedCornerShape(16.dp)).background(Home.More).clickable(onClick = onAllProjects),
+                        .clip(RoundedCornerShape(16.dp)).background(Home.Tile)
+                        .border(0.5.dp, Home.Hairline, RoundedCornerShape(16.dp))
+                        .clickable(onClick = onAllProjects),
                     contentAlignment = Alignment.Center,
-                ) { Glyph(LucideIcons.ChevronRight, Color.White, size = 24.dp, description = "Semua proyek") }
+                ) { Glyph(LucideIcons.ChevronRight, Home.Ink, size = 24.dp, description = "Semua proyek") }
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -619,25 +652,31 @@ private fun EditTab(
         Column(
             Modifier.padding(horizontal = 16.dp)
                 .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 8.dp)
-                .padding(vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            SHORTCUTS.chunked(3).forEach { row ->
+            SHORTCUTS.chunked(4).forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
-                    row.forEach { s ->
+                    line.forEach { s ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onShortcut(s) }.padding(vertical = 16.dp, horizontal = 4.dp),
+                            Modifier.weight(1f).height(68.dp)
+                                .pressClickable(pressedScale = 0.93f) { onShortcut(s) }
+                                .padding(horizontal = 2.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            Box(
-                                Modifier.size(48.dp).clip(RoundedCornerShape(percent = 50))
-                                    .background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)),
-                                contentAlignment = Alignment.Center,
-                            ) { Glyph(s.icon, Palette.Accent, size = 23.dp) }
-                            Spacer(Modifier.height(8.dp))
-                            Text(s.label, style = ink(12.5f, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Glyph(s.icon, Home.Ink, size = 24.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                s.label,
+                                style = ink(12f, FontWeight.Medium),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                     }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -654,7 +693,7 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
     androidx.activity.compose.BackHandler(onBack = onClose)
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(Home.Wash))
+            .background(Home.Background)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {},
     ) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
@@ -662,15 +701,15 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
             Spacer(Modifier.height(16.dp))
             Column(
                 Modifier.fillMaxWidth()
-                    .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 8.dp)
-                    .padding(vertical = 6.dp),
+                    .glass(RoundedCornerShape(24.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x14000000), elevation = 8.dp),
             ) {
-            tools.forEach { (id, name, line) ->
+            tools.forEachIndexed { index, (id, name, line) ->
+                if (index > 0) Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(0.5.dp).background(Home.Hairline))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { onTool(id) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().pressClickable(pressedScale = 0.98f) { onTool(id) }.padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.CenterStart) {
                         Glyph(
                             when (id) {
                                 "record" -> LucideIcons.Mic
@@ -681,15 +720,16 @@ private fun ToolsSheet(title: String, tools: List<Triple<String, String, String>
                                 "framecapture" -> LucideIcons.ImagePlay
                                 else -> LucideIcons.AudioLines
                             },
-                            Palette.Accent,
+                            Home.Ink,
                             size = 22.dp,
                         )
                     }
-                    Spacer(Modifier.width(16.dp))
-                    Column {
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
                         Text(name, style = ink(16f, FontWeight.Medium))
                         Text(line, style = ink(13f, color = Home.Muted))
                     }
+                    Glyph(LucideIcons.ChevronRight, Home.Muted, size = 18.dp)
                 }
             }
             }
@@ -713,7 +753,7 @@ private fun HeroArt(modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFF0A84FF), Color(0xFF007AFF), Color(0xFF0055CC)), Offset.Zero, Offset(w, h * 0.85f)))
+        drawRect(Palette.Accent)
         drawCircle(Brush.radialGradient(listOf(Color(0x66FFFFFF), Color.Transparent), Offset(w * 0.85f, h * 0.12f), w * 0.5f), w * 0.5f, Offset(w * 0.85f, h * 0.12f))
         drawCircle(Brush.radialGradient(listOf(Color(0x33FFFFFF), Color.Transparent), Offset(w * 0.1f, h * 0.45f), w * 0.45f), w * 0.45f, Offset(w * 0.1f, h * 0.45f))
         // a strip of frames running up the picture
@@ -751,7 +791,7 @@ private fun CreateCard(label: String, modifier: Modifier, onClick: () -> Unit, p
     ) {
         Box(
             Modifier.size(34.dp).clip(RoundedCornerShape(percent = 50))
-                .background(if (primary) Color.White.copy(alpha = 0.24f) else Palette.Accent.copy(alpha = 0.14f)),
+                .background(if (primary) Color.White.copy(alpha = 0.24f) else Home.Field),
             contentAlignment = Alignment.Center,
         ) { glyph() }
         Spacer(Modifier.height(10.dp))
@@ -860,19 +900,27 @@ private fun ProjectsTab(
                 }
             }
             // Lokal / Sampah as an iOS segmented control
-            Row(
+            BoxWithConstraints(
                 Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(percent = 50)).background(Home.Field).padding(3.dp),
             ) {
-                listOf("Lokal" to false, "Sampah" to true).forEach { (label, isTrash) ->
-                    val on = showingTrash == isTrash
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
-                            .background(if (on) Palette.Accent else Color.Transparent)
-                            .clickable { onShowTrash(isTrash) }.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(label, style = ink(14f, FontWeight.SemiBold, if (on) Color.White else Home.Muted))
+                val slot = maxWidth / 2
+                val position by animateFloatAsState(if (showingTrash) 1f else 0f, glassSpring(), label = "segmented")
+                Box(
+                    Modifier.offset(x = slot * position).width(slot).height(36.dp)
+                        .clip(RoundedCornerShape(percent = 50)).background(Palette.Accent),
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    listOf("Lokal" to false, "Sampah" to true).forEach { (label, isTrash) ->
+                        val on = showingTrash == isTrash
+                        val inkColor by animateColorAsState(if (on) Color.White else Home.Muted, glassSpring(), label = "segmented-ink")
+                        Box(
+                            Modifier.weight(1f).height(36.dp)
+                                .pressClickable(pressedScale = 0.97f) { onShowTrash(isTrash) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, style = ink(14f, FontWeight.SemiBold, inkColor))
+                        }
                     }
                 }
             }
@@ -889,7 +937,7 @@ private fun ProjectsTab(
                         Text("Sampah kosong", style = ink(14f, color = Home.Muted))
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
-                        items(bin, key = { it.path }) { p -> ProjectRow(p, ticked = null, onOpen = { onTrashMenu(p) }, onMenu = { onTrashMenu(p) }) }
+                        items(bin, key = { it.path }) { p -> ProjectRow(p, ticked = null, onOpen = { onTrashMenu(p) }, onMenu = { onTrashMenu(p) }, modifier = Modifier.animateItem()) }
                     }
                 }
                 return@Column
@@ -897,16 +945,15 @@ private fun ProjectsTab(
             if (!projects.isNullOrEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Semua", "Video", "Foto", "Favorit").forEachIndexed { i, name ->
+                        val fill by animateColorAsState(if (i == kind) Palette.Accent else Home.Field, glassSpring(), label = "chip-fill")
+                        val inkColor by animateColorAsState(if (i == kind) Color.White else Home.Ink, glassSpring(), label = "chip-ink")
                         Box(
                             Modifier.height(34.dp).clip(RoundedCornerShape(percent = 50))
-                                .background(if (i == kind) Palette.Accent else Home.Field)
-                                .clickable { kind = i }.padding(horizontal = 16.dp),
+                                .background(fill)
+                                .pressClickable { kind = i }.padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                name,
-                                style = ink(14f, FontWeight.SemiBold, if (i == kind) Color.White else Home.Ink),
-                            )
+                            Text(name, style = ink(14f, FontWeight.SemiBold, inkColor))
                         }
                     }
                 }
@@ -917,10 +964,11 @@ private fun ProjectsTab(
                 ) {
                     Text("Urut:", style = ink(13f, color = Home.Muted))
                     listOf("Terbaru", "Nama", "Ukuran", "Durasi").forEachIndexed { i, name ->
+                        val inkColor by animateColorAsState(if (i == sort) Palette.Accent else Home.Muted, glassSpring(), label = "sort-ink")
                         Text(
                             name,
-                            style = ink(13f, if (i == sort) FontWeight.SemiBold else FontWeight.Normal, if (i == sort) Palette.Accent else Home.Muted),
-                            modifier = Modifier.clickable { sort = i }.padding(vertical = 4.dp),
+                            style = ink(13f, if (i == sort) FontWeight.SemiBold else FontWeight.Normal, inkColor),
+                            modifier = Modifier.pressClickable { sort = i }.padding(vertical = 4.dp),
                         )
                     }
                 }
@@ -944,6 +992,7 @@ private fun ProjectsTab(
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(shown, key = { it.path }) { p ->
                         ProjectRow(
+                            modifier = Modifier.animateItem(),
                             p,
                             ticked = managing?.contains(p.path),
                             onOpen = {
@@ -967,9 +1016,7 @@ private fun ProjectsTab(
                     .padding(start = 14.dp, end = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                    Glyph(LucideIcons.Plus, Palette.Accent, size = 16.dp)
-                }
+                Glyph(LucideIcons.Plus, Color.White, size = 20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text("Proyek Baru", style = ink(16f, FontWeight.SemiBold, Color.White))
             }
@@ -991,12 +1038,13 @@ private fun setFavorite(p: ProjectSummary, on: Boolean) {
 }
 
 @Composable
-private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, onMenu: () -> Unit) {
+private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, onMenu: () -> Unit, modifier: Modifier = Modifier) {
     val cover = rememberCover(p)
+    val tickFill by animateColorAsState(if (ticked == true) Palette.Accent else Color.Transparent, glassSpring(), label = "tick")
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
             .glass(RoundedCornerShape(20.dp), tint = Home.Tile, border = if (Home.dark) Palette.GlassBorder else Color(0x0F000000), elevation = 4.dp)
-            .clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 10.dp),
+            .pressClickable(pressedScale = 0.98f, onClick = onOpen).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(70.dp).clip(RoundedCornerShape(14.dp)).background(Home.Field), contentAlignment = Alignment.Center) {
@@ -1025,17 +1073,17 @@ private fun ProjectRow(p: ProjectSummary, ticked: Boolean?, onOpen: () -> Unit, 
             }
         }
         if (isFavorite(p)) {
-            Glyph(LucideIcons.Star, Color(0xFFFFCC00), size = 17.dp, description = "Favorit")
+            Glyph(LucideIcons.Star, Home.Ink, size = 17.dp, description = "Favorit")
             Spacer(Modifier.width(2.dp))
         }
         if (ticked == null) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).pressClickable(onClick = onMenu), contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Ellipsis, Home.Muted, size = 20.dp, description = "Lainnya")
             }
         } else {
             Box(
                 Modifier.size(24.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (ticked) Palette.Accent else Color.Transparent)
+                    .background(tickFill)
                     .then(if (ticked) Modifier else Modifier.border(1.5.dp, Home.Ring, RoundedCornerShape(12.dp))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1092,8 +1140,20 @@ private object JustEdited {
 @Composable
 private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
     val cover = latest?.let { rememberCover(it) }
+    val tabs = listOf(
+        Triple("Edit", LucideIcons.Scissors, 0),
+        Triple("Proyek", LucideIcons.Folder, 1),
+        Triple("Saya", LucideIcons.UserRound, 2),
+    )
+    // one solid blue pill slides to the open tab, stretching a little while it travels
+    val position by animateFloatAsState(
+        targetValue = tab.toFloat(),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+        label = "tab-pill",
+    )
+    val stretch = 1f + 0.22f * minOf(kotlin.math.abs(tab - position), 1f)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(
+        BoxWithConstraints(
             Modifier.fillMaxWidth()
                 .glass(
                     RoundedCornerShape(percent = 50),
@@ -1101,38 +1161,43 @@ private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
                     border = if (Home.dark) Palette.GlassBorder else Color(0x14000000),
                 )
                 .height(64.dp).padding(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf(
-                Triple("Edit", LucideIcons.Scissors, 0),
-                Triple("Proyek", LucideIcons.Folder, 1),
-                Triple("Saya", LucideIcons.UserRound, 2),
-            ).forEach { (label, icon, i) ->
-                val on = tab == i
-                val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                Column(
-                    Modifier.weight(1f).fillMaxSize()
-                        .pressScale(interaction, 0.94f)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(if (on) Palette.Accent else Color.Transparent)
-                        .clickable(interactionSource = interaction, indication = null) { onTab(i) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    val tint = if (on) Color.White else Home.Muted
-                    when {
-                        i == 1 && on -> Glyph(MaterialIcons.FolderFill, tint, size = 24.dp)
-                        i == 0 && on -> Glyph(MaterialIcons.ContentCut, tint, size = 23.dp)
-                        i == 1 && cover != null -> Image(
-                            cover.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(23.dp).clip(RoundedCornerShape(7.dp)),
-                        )
-                        else -> Glyph(icon, tint, size = 23.dp)
+            val slot = maxWidth / tabs.size
+            Box(
+                Modifier.offset(x = slot * position).width(slot).fillMaxHeight()
+                    .graphicsLayer { scaleX = stretch }
+                    .clip(RoundedCornerShape(percent = 50)).background(Palette.Accent),
+            )
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { (label, icon, i) ->
+                    val on = tab == i
+                    val tint by animateColorAsState(
+                        targetValue = if (on) Color.White else Home.Muted,
+                        label = "tab-tint",
+                    )
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .pressScale(interaction, 0.94f)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .clickable(interactionSource = interaction, indication = null) { onTab(i) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        when {
+                            i == 1 && on -> Glyph(MaterialIcons.FolderFill, tint, size = 24.dp)
+                            i == 0 && on -> Glyph(MaterialIcons.ContentCut, tint, size = 23.dp)
+                            i == 1 && cover != null -> Image(
+                                cover.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(23.dp).clip(RoundedCornerShape(7.dp)),
+                            )
+                            else -> Glyph(icon, tint, size = 23.dp)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(label, style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Medium, tint))
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(label, style = ink(11f, if (on) FontWeight.SemiBold else FontWeight.Medium, tint))
                 }
             }
         }
@@ -1161,7 +1226,7 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
             ) {
                 SettingRow("Hapus cache", cache?.let(::size) ?: "") { clearing = true }
                 SettingRow("Lisensi", null, onLicences)
-                SettingRow("Tentang CapCraft", null, onAbout)
+                SettingRow("Tentang NazzCut", null, onAbout)
                 SettingRow("Versi", version, null)
             }
         }
@@ -1226,10 +1291,10 @@ private const val SOURCE_URL = "https://github.com/artcraft-android/capcraft-and
 private fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { appVersion(context) }
-    Page("Tentang CapCraft", onBack) {
+    Page("Tentang NazzCut", onBack) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
-            Text("CapCraft", style = ink(26f, FontWeight.Bold))
+            Text("NazzCut", style = ink(26f, FontWeight.Bold))
             Spacer(Modifier.height(6.dp))
             Text("Versi $version", style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(28.dp))
@@ -1321,16 +1386,28 @@ private fun LicencesScreen(onBack: () -> Unit) {
 @Composable
 private fun Scrim(onDismiss: () -> Unit, alignment: Alignment, content: @Composable () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = onDismiss)
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    val dim by animateFloatAsState(if (shown.targetState) 1f else 0f, glassSpring(), label = "scrim-dim")
     Box(
-        Modifier.fillMaxSize().background(Color(0x66000000)).clickable(
+        Modifier.fillMaxSize().background(Color(0x66000000).copy(alpha = 0.4f * dim)).clickable(
             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
             indication = null,
             onClick = onDismiss,
         ),
         contentAlignment = alignment,
     ) {
-        Box(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
-            content()
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = if (alignment == Alignment.BottomCenter) {
+                slideInVertically(glassSpring()) { it } + fadeIn(glassSpring())
+            } else {
+                scaleIn(glassSpring(), initialScale = 0.92f) + fadeIn(glassSpring())
+            },
+            exit = fadeOut(glassSpring()),
+        ) {
+            Box(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}) {
+                content()
+            }
         }
     }
 }
@@ -1369,8 +1446,8 @@ private fun TrashSheet(p: ProjectSummary, onDismiss: () -> Unit, onRestore: () -
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
-            SheetRow(LucideIcons.RotateCcw, "Pulihkan", onRestore)
-            SheetRow(LucideIcons.Trash2, "Hapus permanen", onDelete)
+            SheetRow(LucideIcons.RotateCcw, "Pulihkan", onClick = onRestore)
+            SheetRow(LucideIcons.Trash2, "Hapus permanen", destructive = true, divider = false, onClick = onDelete)
         }
     }
 }
@@ -1397,24 +1474,26 @@ private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () 
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
-            SheetRow(LucideIcons.Star, if (isFavorite(p)) "Hapus dari Favorit" else "Tambah ke Favorit", onToggleFavorite)
-            SheetRow(LucideIcons.Pencil, "Ganti nama", onRename)
-            SheetRow(LucideIcons.Copy, "Duplikat", onDuplicate)
-            SheetRow(LucideIcons.Trash2, "Hapus", onDelete)
+            SheetRow(LucideIcons.Star, if (isFavorite(p)) "Hapus dari Favorit" else "Tambah ke Favorit", onClick = onToggleFavorite)
+            SheetRow(LucideIcons.Pencil, "Ganti nama", onClick = onRename)
+            SheetRow(LucideIcons.Copy, "Duplikat", onClick = onDuplicate)
+            SheetRow(LucideIcons.Trash2, "Hapus", destructive = true, divider = false, onClick = onDelete)
         }
     }
 }
 
 @Composable
-private fun SheetRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(percent = 50))
-                .background(Palette.Accent.copy(alpha = if (Home.dark) 0.22f else 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) { Glyph(icon, Palette.Accent, size = 19.dp) }
-        Spacer(Modifier.width(14.dp))
-        Text(label, style = ink(16f, FontWeight.Medium))
+private fun SheetRow(icon: ImageVector, label: String, destructive: Boolean = false, divider: Boolean = true, onClick: () -> Unit) {
+    val tint = if (destructive) Palette.Danger else Home.Ink
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(56.dp).pressClickable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(28.dp), contentAlignment = Alignment.CenterStart) {
+                Glyph(icon, tint, size = 22.dp)
+            }
+            Spacer(Modifier.width(14.dp))
+            Text(label, style = ink(16f, FontWeight.Medium, tint))
+        }
+        if (divider) Box(Modifier.fillMaxWidth().padding(start = 62.dp).height(0.5.dp).background(Home.Hairline))
     }
 }
 
@@ -1483,7 +1562,7 @@ private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, on
                     contentAlignment = Alignment.Center,
                 ) { Text("Batal", style = ink(15f, FontWeight.Medium)) }
                 Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(percent = 50)).background(Palette.Accent).clickable(onClick = onConfirm),
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(percent = 50)).background(Palette.Danger).clickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center,
                 ) { Text(confirm, style = ink(15f, FontWeight.Medium, Color.White)) }
             }

@@ -1,6 +1,9 @@
 package io.github.artcraftandroid.capcraft.ui.editor.panels
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -69,6 +72,8 @@ import io.github.artcraftandroid.capcraft.ui.editor.EditorViewModel
 import io.github.artcraftandroid.capcraft.ui.common.Grabber
 import io.github.artcraftandroid.capcraft.ui.common.glass
 import io.github.artcraftandroid.capcraft.ui.common.glassSheet
+import io.github.artcraftandroid.capcraft.ui.common.glassSpring
+import io.github.artcraftandroid.capcraft.ui.common.pressClickable
 import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import io.github.artcraftandroid.capcraft.ui.editor.Panel
 import io.github.artcraftandroid.capcraft.ui.editor.Thumbs
@@ -86,8 +91,8 @@ fun PanelHost(vm: EditorViewModel) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = panel != null,
-            enter = slideInVertically(io.github.artcraftandroid.capcraft.ui.common.glassSpring()) { it },
-            exit = slideOutVertically(io.github.artcraftandroid.capcraft.ui.common.glassSpring()) { it },
+            enter = slideInVertically(glassSpring()) { it } + fadeIn(glassSpring()),
+            exit = slideOutVertically(glassSpring()) { it } + fadeOut(glassSpring()),
         ) {
             val p = remember(panel) { panel } ?: return@AnimatedVisibility
             when (p) {
@@ -173,7 +178,7 @@ fun PanelFrame(
         tall -> tallHeight
         else -> height
     }
-    val full = androidx.compose.animation.core.animateDpAsState(target, label = "sheet").value
+    val full = androidx.compose.animation.core.animateDpAsState(target, glassSpring(), label = "sheet").value
     val bar: @Composable () -> Unit = {
         Row(
             Modifier.fillMaxWidth().height(50.dp).padding(horizontal = if (header != null) 0.dp else 12.dp),
@@ -189,7 +194,7 @@ fun PanelFrame(
                 Box(
                     Modifier.size(38.dp)
                         .glass(RoundedCornerShape(percent = 50), tint = Palette.Accent, border = Color(0x40FFFFFF), elevation = 6.dp)
-                        .clickable(onClick = onDone),
+                        .pressClickable(onClick = onDone),
                     contentAlignment = Alignment.Center,
                 ) {
                     Glyph(LucideIcons.Check, Palette.OnAccent, size = 20.dp, description = "Selesai")
@@ -404,10 +409,12 @@ fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
         labels.forEachIndexed { i, label ->
             val on = i == selected
             val interaction = remember { MutableInteractionSource() }
+            val fill by animateColorAsState(if (on) Palette.Accent else Palette.GlassCard, glassSpring(), label = "tab-fill")
+            val ink by animateColorAsState(if (on) Palette.OnAccent else Palette.TextSecondary, glassSpring(), label = "tab-ink")
             Box(
                 Modifier.pressScale(interaction, 0.94f)
                     .clip(RoundedCornerShape(percent = 50))
-                    .background(if (on) Palette.Accent else Palette.GlassCard)
+                    .background(fill)
                     .clickable(interactionSource = interaction, indication = null) { onSelect(i) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -416,7 +423,7 @@ fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                     label,
                     style = Type.Body.copy(
                         fontSize = 14.sp,
-                        color = if (on) Palette.OnAccent else Palette.TextSecondary,
+                        color = ink,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     maxLines = 1,
@@ -450,12 +457,14 @@ fun GridTile(
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val ring by animateColorAsState(if (selected) Palette.Accent else Color.Transparent, glassSpring(), label = "tile-ring")
+    val labelInk by animateColorAsState(if (selected) Palette.Text else Palette.TextSecondary, glassSpring(), label = "tile-label")
     Column(
         Modifier.fillMaxWidth().then(
             if (onLongClick != null) {
                 Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
             } else {
-                Modifier.clickable(onClick = onClick)
+                Modifier.pressClickable(pressedScale = 0.95f, onClick = onClick)
             },
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -466,13 +475,13 @@ fun GridTile(
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Palette.GlassCard)
-                .then(if (selected) Modifier.border(2.5.dp, Palette.Accent, RoundedCornerShape(16.dp)) else Modifier),
+                .border(2.5.dp, ring, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center,
         ) { content() }
         Spacer(Modifier.height(6.dp))
         Text(
             label,
-            style = Type.Small.copy(fontSize = 12.sp, color = if (selected) Palette.Text else Palette.TextSecondary),
+            style = Type.Small.copy(fontSize = 12.sp, color = labelInk),
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
@@ -488,27 +497,19 @@ fun ChoiceTile(
     size: Dp = 60.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Column(Modifier.width(size + 12.dp).clickable(onClick = onClick).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val ring by animateColorAsState(if (selected) Palette.Accent else Color.Transparent, glassSpring(), label = "choice-ring")
+    val wash by animateColorAsState(if (selected) Color(0x22FFFFFF) else Color.Transparent, glassSpring(), label = "choice-wash")
+    Column(Modifier.width(size + 12.dp).pressClickable(pressedScale = 0.95f, onClick = onClick).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .size(size)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Palette.GlassCard)
-                .then(if (selected) Modifier.background(Color(0x22FFFFFF)) else Modifier),
+                .background(wash)
+                .border(2.dp, ring, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center,
         ) {
             content()
-            if (selected) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color.Transparent)) {
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        drawRoundRect(
-                            Palette.Accent,
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
-                        )
-                    }
-                }
-            }
         }
         Spacer(Modifier.height(4.dp))
         Text(label, style = Type.Tiny.copy(color = if (selected) Palette.Text else Palette.TextSecondary), maxLines = 1)
@@ -596,10 +597,12 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
             ) {
                 listOf(0.5f, 1f, 1.5f, 2f, 3f).forEach { preset ->
                     val on = abs(speed - preset) < 0.05f
+                    val fill by animateColorAsState(if (on) Palette.Accent else Palette.GlassCard, glassSpring(), label = "speed-fill")
+                    val ink by animateColorAsState(if (on) Palette.OnAccent else Palette.Text, glassSpring(), label = "speed-ink")
                     Box(
                         Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
-                            .background(if (on) Palette.Accent else Palette.GlassCard)
-                            .clickable {
+                            .background(fill)
+                            .pressClickable {
                                 speed = preset
                                 vm.command(
                                     JSONObject().put("op", "setClipSpeed").put("clipId", clip.id).put("speed", preset.toDouble()),
@@ -612,7 +615,7 @@ private fun SpeedPanel(vm: EditorViewModel, curve: Boolean) {
                             if (preset == 1f) "1x" else "${preset}x".replace(".0", ""),
                             style = Type.Body.copy(
                                 fontSize = 14.sp,
-                                color = if (on) Palette.OnAccent else Palette.Text,
+                                color = ink,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                         )
@@ -894,15 +897,17 @@ private fun volumeToSlider(v: Float): Float = (if (v <= 100f) v * 5f else 500f +
 /** A tick box with its label, for an on/off choice in a panel. */
 @Composable
 fun CheckChip(label: String, on: Boolean, onClick: () -> Unit) {
+    val fill by animateColorAsState(if (on) Palette.Accent.copy(alpha = 0.18f) else Palette.GlassCard, glassSpring(), label = "chip-fill")
+    val dot by animateColorAsState(if (on) Palette.Accent else Color.Transparent, glassSpring(), label = "chip-dot")
     Row(
         Modifier.clip(RoundedCornerShape(percent = 50))
-            .background(if (on) Palette.Accent.copy(alpha = 0.18f) else Palette.GlassCard)
-            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
+            .background(fill)
+            .pressClickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier.size(19.dp).clip(RoundedCornerShape(percent = 50))
-                .background(if (on) Palette.Accent else Color.Transparent)
+                .background(dot)
                 .then(if (on) Modifier else Modifier.border(1.5.dp, Palette.TextSecondary, RoundedCornerShape(percent = 50))),
             contentAlignment = Alignment.Center,
         ) {

@@ -5,7 +5,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -35,13 +42,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +69,8 @@ import io.github.artcraftandroid.capcraft.ui.Type
 import io.github.artcraftandroid.capcraft.ui.common.MediaKinds
 import io.github.artcraftandroid.capcraft.ui.common.MediaPick
 import io.github.artcraftandroid.capcraft.ui.common.glass
+import io.github.artcraftandroid.capcraft.ui.common.glassSpring
+import io.github.artcraftandroid.capcraft.ui.common.pressClickable
 import io.github.artcraftandroid.capcraft.ui.common.pressScale
 import io.github.artcraftandroid.capcraft.ui.editor.panels.collage
 
@@ -162,59 +176,64 @@ fun Dock(vm: EditorViewModel) {
         else -> rootTools(vm)
     }
     val showBack = choosing || selected != null || level is DockLevel.Group
-    val raised = choosing || selected != null || level is DockLevel.Group
-    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .glass(androidx.compose.foundation.shape.RoundedCornerShape(32.dp), tint = Palette.Glass)
-                .height(EditorMetrics.DockHeight)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showBack) {
-                Box(
-                    Modifier
-                        .padding(start = 6.dp, end = 2.dp)
-                        .size(40.dp, 52.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(Palette.Accent.copy(alpha = 0.22f))
-                        .clickable {
-                            when {
-                                choosing -> vm.chosen = null
-                                selected != null && sub != null -> vm.clipLevel = null
-                                selected != null -> vm.select(null)
-                                else -> vm.dock = vm.dock.dropLast(1)
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // a main clip picked at rest backs out with one chevron, as the reference's does
-                    val restingMain = selected != null && row == RowKind.MAIN && level !is DockLevel.Group
-                    Glyph(
-                        if ((selected != null && !restingMain) || choosing) LucideIcons.ChevronsLeft else LucideIcons.ChevronLeft,
-                        Palette.DockText,
-                        size = 22.dp,
-                        description = "Kembali",
-                    )
-                }
+    // A floating glass capsule of tools, with the way back as its own round
+    // glass button beside it: nothing like a flat strip pinned to the edge.
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showBack) {
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass)
+                    .pressClickable {
+                        when {
+                            choosing -> vm.chosen = null
+                            selected != null && sub != null -> vm.clipLevel = null
+                            selected != null -> vm.select(null)
+                            else -> vm.dock = vm.dock.dropLast(1)
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                val restingMain = selected != null && row == RowKind.MAIN && level !is DockLevel.Group
+                Glyph(
+                    if ((selected != null && !restingMain) || choosing) LucideIcons.ChevronsLeft else LucideIcons.ChevronLeft,
+                    Palette.DockText,
+                    size = 22.dp,
+                    description = "Kembali",
+                )
             }
+            Spacer(Modifier.width(8.dp))
+        }
+        Box(
+            Modifier.weight(1f)
+                .glass(RoundedCornerShape(percent = 50), tint = Palette.Glass)
+                .height(EditorMetrics.DockHeight)
+                .padding(horizontal = 6.dp),
+        ) {
             AnimatedContent(
                 targetState = key + (sub ?: ""),
-                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+                transitionSpec = {
+                    (slideInHorizontally(glassSpring()) { it / 5 } + fadeIn(glassSpring())) togetherWith
+                        (slideOutHorizontally(glassSpring()) { -it / 5 } + fadeOut(glassSpring()))
+                },
                 label = "dock",
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.fillMaxSize(),
             ) { _ ->
                 val few = selected != null && tools.size <= 6 && tools.none { it.divider }
                 if (sub != null || few || (selected == null && level is DockLevel.Group && tools.size <= 4)) {
-                    // a second level, a group of a few tools or a clip's short bar spreads them across it
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        // up to four keep their names on one line, as the reference's do
                         tools.forEach { tool -> ToolItem(tool, width = if (tools.size <= 4) 88.dp else 60.dp) }
                     }
                 } else {
-                    // a tool put before the first (a collage's Layout) shows from the start, not scrolled past
-                    val row = remember(key, tools.firstOrNull()?.id) { androidx.compose.foundation.lazy.LazyListState() }
-                    LazyRow(Modifier.fillMaxHeight(), state = row, verticalAlignment = Alignment.CenterVertically) {
+                    val rowState = remember(key, tools.firstOrNull()?.id) { androidx.compose.foundation.lazy.LazyListState() }
+                    LazyRow(
+                        Modifier.fillMaxHeight().edgeFade(rowState),
+                        state = rowState,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         items(tools, key = { it.id }) { tool -> ToolItem(tool) }
                     }
                 }
@@ -223,28 +242,74 @@ fun Dock(vm: EditorViewModel) {
     }
 }
 
+/** The scrolling tools dissolve at whichever edge more of them wait beyond. */
 @Composable
-private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 60.dp) {
+private fun Modifier.edgeFade(state: androidx.compose.foundation.lazy.LazyListState): Modifier {
+    val left by animateFloatAsState(if (state.canScrollBackward) 1f else 0f, glassSpring(), label = "dock-fade-left")
+    val right by animateFloatAsState(if (state.canScrollForward) 1f else 0f, glassSpring(), label = "dock-fade-right")
+    return this
+        .graphicsLayer { alpha = 0.99f }
+        .drawWithContent {
+            drawContent()
+            val fade = 28.dp.toPx()
+            if (left > 0f) {
+                drawRect(
+                    Brush.horizontalGradient(
+                        listOf(Color.Black.copy(alpha = left), Color.Transparent),
+                        startX = 0f,
+                        endX = fade,
+                    ),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+            if (right > 0f) {
+                drawRect(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = right)),
+                        startX = size.width - fade,
+                        endX = size.width,
+                    ),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+        }
+}
+
+@Composable
+private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 62.dp) {
     if (tool.divider) {
-        Box(Modifier.padding(horizontal = 6.dp).size(0.5.dp, 26.dp).background(Palette.Divider))
+        Box(Modifier.padding(horizontal = 7.dp).size(0.5.dp, 30.dp).background(Palette.Divider))
         return
     }
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val fill by animateColorAsState(
+        if (pressed && tool.enabled) Palette.Accent else Color.Transparent,
+        glassSpring(),
+        label = "tool-fill",
+    )
+    val tint by animateColorAsState(
+        when {
+            !tool.enabled -> Palette.Disabled
+            pressed -> Palette.OnAccent
+            else -> Palette.DockText
+        },
+        glassSpring(),
+        label = "tool-tint",
+    )
     Column(
         Modifier
             .width(width)
             .fillMaxHeight()
+            .padding(vertical = 6.dp, horizontal = 1.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(fill)
             .pressScale(interaction, 0.92f)
-            .clickable(interactionSource = interaction, indication = null, enabled = tool.enabled, onClick = tool.action)
-            .padding(top = 9.dp),
+            .clickable(interactionSource = interaction, indication = null, enabled = tool.enabled, onClick = tool.action),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        val tint = if (tool.enabled) Palette.DockText else Palette.Disabled
-        Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(percent = 50))
-                .background(if (tool.enabled) Palette.GlassSelected.copy(alpha = 0.55f) else Color.Transparent),
-            contentAlignment = Alignment.Center,
-        ) { Glyph(tool.icon, tint, size = 21.dp) }
+        Glyph(tool.icon, tint, size = 22.dp)
         Spacer(Modifier.height(3.dp))
         Text(
             tool.label,
@@ -266,8 +331,10 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
     Tool("edit", "Edit", LucideIcons.Scissors) {
         vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Tambah klip dulu" }
     },
+    divider("d-root-make"),
     Tool("audio", "Audio", LucideIcons.Music2) { vm.dock = vm.dock + DockLevel.Group("audio") },
     Tool("text", "Teks", LucideIcons.Type) { vm.dock = vm.dock + DockLevel.Group("text") },
+    divider("d-root-look"),
     Tool("effects", "Efek", LucideIcons.Star) { vm.dock = vm.dock + DockLevel.Group("effects") },
     Tool("overlay", "Overlay", LucideIcons.Image) { vm.dock = vm.dock + DockLevel.Group("overlay") },
     // the auto captions sheet opens straight over the group, as the reference does
@@ -285,6 +352,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
         vm.panel = Panel.Adjust
     },
     Tool("stickers", "Stiker", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
+    divider("d-root-more"),
     Tool("transcript", "Transkrip", LucideIcons.FileText) { vm.panel = Panel.Transcript },
     Tool("ratio", "Rasio aspek", LucideIcons.Square) { vm.panel = Panel.Ratio },
     Tool("background", "Latar", MaterialIcons.Texture) { vm.dock = vm.dock + DockLevel.Group("background") },
@@ -618,10 +686,16 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
     fun target() = selected?.takeIf { it.kind == "video" || it.kind == "image" } ?: vm.mainClipAtPlayhead()
 
     androidx.activity.compose.BackHandler(onBack = onClose)
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
     Box(
         Modifier.fillMaxSize().background(Color(0x99000000))
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClose),
     ) {
+        AnimatedVisibility(
+            visibleState = shown,
+            enter = slideInVertically(glassSpring()) { it / 3 } + fadeIn(glassSpring()),
+            exit = slideOutVertically(glassSpring()) { it / 3 } + fadeOut(glassSpring()),
+        ) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().padding(top = 76.dp)
                 .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
@@ -721,6 +795,7 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 }

@@ -324,7 +324,7 @@ private fun MediaPickerPage(req: MediaRequest, onClose: () -> Unit, onDone: (Lis
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "CapCraft hanya bisa melihat foto dan video yang kamu pilih",
+                    "NazzCut hanya bisa melihat foto dan video yang kamu pilih",
                     style = Type.Small.copy(color = Palette.TextSecondary),
                     modifier = Modifier.weight(1f),
                 )
