@@ -943,9 +943,9 @@ private fun ProjectsTab(
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
                     items(shown, key = { it.path }) { p ->
                         ProjectRow(
-                            modifier = Modifier.animateItem(),
                             p,
                             ticked = managing?.contains(p.path),
+                            modifier = Modifier.animateItem(),
                             onOpen = {
                                 val m = managing
                                 if (m != null) onManaging(if (p.path in m) m - p.path else m + p.path) else onOpen(p)
